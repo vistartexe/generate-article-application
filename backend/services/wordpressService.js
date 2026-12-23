@@ -108,6 +108,14 @@ async function createDraft(site, article, status = 'draft') {
   return { ok: true, id: res.data.id, link: res.data.link };
 }
 
+async function getPost(site, wpPostId) {
+  const res = await wpFetch(site, `wp/v2/posts/${wpPostId}?context=edit`);
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: describeError(res), data: res.data };
+  }
+  return { ok: true, status: res.status, post: res.data };
+}
+
 async function syncYoast(site, article) {
   if (!article.wp_post_id) {
     return { ok: false, status: 400, message: 'Artikel belum dibuat sebagai draft atau publish di WordPress.' };
@@ -123,9 +131,14 @@ async function syncYoast(site, article) {
     }),
   });
   if (!res.ok) {
-    return { ok: false, status: res.status, message: describeError(res) };
+    return { ok: false, status: res.status, message: describeError(res), missing: isMissingPost(res) };
   }
   return { ok: true, id: res.data.id, link: res.data.link };
+}
+
+function isMissingPost(res) {
+  const code = res?.data && typeof res.data === 'object' ? res.data.code : '';
+  return res?.status === 404 || code === 'rest_post_invalid_id';
 }
 
 function describeError(res) {
@@ -136,4 +149,4 @@ function describeError(res) {
   return `WordPress HTTP ${res.status}. ${detail}`.trim();
 }
 
-module.exports = { testConnection, createDraft, syncYoast, authHeader, normalizeBase };
+module.exports = { testConnection, createDraft, getPost, syncYoast, isMissingPost, authHeader, normalizeBase };

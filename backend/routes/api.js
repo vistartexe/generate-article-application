@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { generateArticle } = require('../services/geminiService');
-const { testConnection, createDraft, syncYoast } = require('../services/wordpressService');
+const { testConnection, createDraft, getPost, syncYoast, isMissingPost } = require('../services/wordpressService');
 const { checkArticle } = require('../services/seoGeoEngine');
 const { createAuthCookie, clearAuthCookie, readUserId } = require('../authCookie');
 
@@ -317,6 +317,7 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
       return res.status(401).json({ error: 'CRON_SECRET tidak cocok' });
     }
   }
+  await syncMissingWordPressArticles();
 
   const now = new Date();
   const due = await db.all(
@@ -359,11 +360,13 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
 }));
 
 router.get('/articles', requireAuth, handle(async (req, res) => {
+  await syncMissingWordPressArticles();
   const rows = await db.all('SELECT id, keyword, title, seo_score, geo_score, status, wp_link, created_at FROM articles ORDER BY id DESC LIMIT 100');
   res.json(rows);
 }));
 
 router.get('/jobs', requireAuth, handle(async (req, res) => {
+  await syncMissingWordPressArticles();
   const rows = await db.all(`SELECT j.id, j.website_id, w.name AS website_name,
     j.keyword, j.scheduled_at, j.status, j.generated_article_id, j.published_article_id, j.published_at, j.error, j.created_at
     ,a.title AS article_title, a.meta_description AS article_meta_description,
@@ -379,7 +382,9 @@ router.get('/jobs', requireAuth, handle(async (req, res) => {
 router.get('/articles/:id', requireAuth, handle(async (req, res) => {
   const row = await getArticle(req.params.id);
   if (!row) return res.status(404).json({ error: 'Artikel tidak ditemukan' });
-  res.json(row);
+  const sync = await syncWordPressDeletion(row);
+  if (sync.deleted) return res.status(404).json({ error: 'Artikel sudah dihapus di WordPress dan dihapus dari sistem.' });
+  res.json(await getArticle(req.params.id));
 }));
 
 router.put('/articles/:id', requireAuth, handle(async (req, res) => {
@@ -442,6 +447,49 @@ async function getArticle(id) {
   const row = await db.get('SELECT * FROM articles WHERE id = ?', [id]);
   if (row && row.seo_report) row.seo_report = JSON.parse(row.seo_report);
   return row;
+}
+
+async function deleteArticleAndLinkedJobs(articleId) {
+  await db.run('DELETE FROM article_jobs WHERE generated_article_id=? OR published_article_id=?', [articleId, articleId]);
+  const result = await db.run('DELETE FROM articles WHERE id=?', [articleId]);
+  return result.changes > 0;
+}
+
+async function syncWordPressDeletion(article) {
+  if (!article?.wp_post_id) return { deleted: false, checked: false };
+  const site = article.website_id ? await db.get('SELECT * FROM websites WHERE id = ?', [article.website_id]) : null;
+  if (!site) return { deleted: false, checked: false, reason: 'website_not_found' };
+
+  const post = await getPost(site, article.wp_post_id);
+  if (post.ok) {
+    if (post.post?.status === 'trash') {
+      await deleteArticleAndLinkedJobs(article.id);
+      return { deleted: true, checked: true, reason: 'wordpress_post_trashed' };
+    }
+    return { deleted: false, checked: true, status: post.post?.status || null };
+  }
+
+  if (isMissingPost(post)) {
+    await deleteArticleAndLinkedJobs(article.id);
+    return { deleted: true, checked: true, reason: post.message };
+  }
+
+  return { deleted: false, checked: true, error: post.message, status: post.status };
+}
+
+async function syncMissingWordPressArticles(limit = 100) {
+  const rows = await db.all(
+    "SELECT id, website_id, wp_post_id FROM articles WHERE wp_post_id IS NOT NULL AND website_id IS NOT NULL ORDER BY updated_at DESC LIMIT ?",
+    [limit]
+  );
+  let deleted = 0;
+  let checked = 0;
+  for (const row of rows) {
+    const result = await syncWordPressDeletion(row);
+    if (result.checked) checked++;
+    if (result.deleted) deleted++;
+  }
+  return { checked, deleted };
 }
 
 function escapeHtml(s) {
