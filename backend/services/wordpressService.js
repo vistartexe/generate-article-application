@@ -65,18 +65,45 @@ async function testConnection(site) {
 
 // status: 'draft' (default) atau 'publish' untuk langsung tayang.
 async function createDraft(site, article, status = 'draft') {
-  const res = await wpFetch(site, 'wp/v2/posts', {
+  const postBody = {
+    title: article.title,
+    content: article.content_html,
+    slug: article.slug,
+    status,
+    excerpt: article.meta_description || '',
+  };
+  let res = await wpFetch(site, 'wp/v2/posts', {
     method: 'POST',
     body: JSON.stringify({
-      title: article.title,
-      content: article.content_html,
-      slug: article.slug,
-      status,
-      excerpt: article.meta_description || '',
+      ...postBody,
+      meta: {
+        _yoast_wpseo_focuskw: article.keyword || '',
+        _yoast_wpseo_metadesc: article.meta_description || '',
+        _yoast_wpseo_title: article.meta_title || article.title || '',
+      },
     }),
   });
+  if (!res.ok && res.status === 400) {
+    res = await wpFetch(site, 'wp/v2/posts', {
+      method: 'POST',
+      body: JSON.stringify(postBody),
+    });
+  }
   if (!res.ok) {
     return { ok: false, status: res.status, message: describeError(res) };
+  }
+  const postId = res.data?.id;
+  if (postId) {
+    await wpFetch(site, `wp/v2/posts/${postId}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        meta: {
+          _yoast_wpseo_focuskw: article.keyword || '',
+          _yoast_wpseo_metadesc: article.meta_description || '',
+          _yoast_wpseo_title: article.meta_title || article.title || '',
+        },
+      }),
+    });
   }
   return { ok: true, id: res.data.id, link: res.data.link };
 }
