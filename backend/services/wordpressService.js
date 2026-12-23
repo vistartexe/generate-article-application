@@ -1,29 +1,44 @@
 // Semua request WordPress memakai Application Password (Basic Auth) dari backend.
 // Header Authorization dibangun sekali tanpa spasi tambahan.
 function authHeader(username, appPassword) {
-  const token = Buffer.from(`${username}:${appPassword}`).toString('base64');
+  const cleanUser = String(username || '').trim();
+  const cleanPassword = String(appPassword || '').replace(/\s+/g, '');
+  const token = Buffer.from(`${cleanUser}:${cleanPassword}`).toString('base64');
   return `Basic ${token}`;
 }
 
 function normalizeBase(url) {
-  return String(url || '').trim().replace(/\/+$/, '');
+  return String(url || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/wp-admin$/i, '')
+    .replace(/\/wp-json(?:\/.*)?$/i, '');
 }
 
 async function wpFetch(site, endpoint, options = {}) {
   const base = normalizeBase(site.url);
   let res;
-  try {
-    res = await fetch(`${base}/wp-json/${endpoint}`, {
-      ...options,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: authHeader(site.username, site.app_password),
-        ...(options.headers || {}),
-      },
-    });
-  } catch {
-    return { status: 0, ok: false, data: { message: `Tidak bisa terhubung ke ${base}. Periksa URL dan koneksi internet.` } };
+  const headers = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: authHeader(site.username, site.app_password),
+    'User-Agent': 'SEO-GEO-Studio/1.0',
+    ...(options.headers || {}),
+  };
+
+  const urls = [
+    `${base}/wp-json/${endpoint}`,
+    `${base}/?rest_route=/${endpoint}`,
+  ];
+
+  for (const url of urls) {
+    try {
+      res = await fetch(url, { ...options, headers });
+    } catch {
+      return { status: 0, ok: false, data: { message: `Tidak bisa terhubung ke ${base}. Periksa URL dan koneksi internet.` } };
+    }
+
+    if (res.ok || res.status !== 403 && res.status !== 404) break;
   }
   const text = await res.text();
   let data = null;
@@ -69,4 +84,4 @@ function describeError(res) {
   return `WordPress HTTP ${res.status}. ${detail}`.trim();
 }
 
-module.exports = { testConnection, createDraft, authHeader };
+module.exports = { testConnection, createDraft, authHeader, normalizeBase };
