@@ -170,7 +170,6 @@ $('#generate-form').addEventListener('submit', async (e) => {
         website_id: Number(f.website_id) || null,
         mode: f.mode,
         date: nowWib,
-        times: ['08:00', '14:00', '20:00'],
       },
     });
     const count = r.jobs?.length || 0;

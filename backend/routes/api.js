@@ -52,27 +52,44 @@ async function generateAndSave({ keyword, audience, location, websiteId }) {
   return await getArticle(info.lastInsertRowid);
 }
 
-function wibSlot(date, time) {
-  return new Date(`${date}T${time}:00+07:00`);
+const POST_MIN_GAP_HOURS = 3;
+const POSTS_PER_DAY_LIMIT = 3;
+
+function wibDateTime(isoOrDate) {
+  return new Date(isoOrDate);
 }
 
-async function nextAvailableSlot(date, times, websiteId) {
-  for (let dayOffset = 0; dayOffset < 366; dayOffset++) {
-    const base = new Date(`${date}T12:00:00+07:00`);
-    base.setUTCDate(base.getUTCDate() + dayOffset);
-    const d = base.toISOString().slice(0, 10);
-    for (const time of times) {
-      const slot = wibSlot(d, time);
-      if (slot.getTime() <= Date.now()) continue;
-      const iso = slot.toISOString();
-      const limitRow = await db.get(
-        "SELECT COUNT(*) n FROM article_jobs WHERE website_id=? AND status='published' AND scheduled_at::date=?",
-        [websiteId, iso.slice(0, 10)]
-      );
-      const limit = Number(limitRow?.n || 0);
-      if (limit < 3) return { slot: iso, date: d };
-    }
+function wibDateKey(isoOrDate) {
+  const d = wibDateTime(isoOrDate);
+  return new Date(d.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+async function nextAvailableSlot(websiteId) {
+  const lastRow = await db.get(
+    "SELECT scheduled_at FROM article_jobs WHERE website_id=? AND status IN ('queued','processing','published') ORDER BY scheduled_at DESC LIMIT 1",
+    [websiteId]
+  );
+
+  let candidate = new Date(Date.now() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+  if (lastRow?.scheduled_at) {
+    const last = new Date(lastRow.scheduled_at);
+    const afterLast = new Date(last.getTime() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+    if (afterLast > candidate) candidate = afterLast;
   }
+
+  for (let i = 0; i < 366 * 24; i++) {
+    const dateKey = wibDateKey(candidate);
+    const jobsOnDay = await db.all(
+      "SELECT scheduled_at FROM article_jobs WHERE website_id=? AND status IN ('queued','processing','published')",
+      [websiteId]
+    );
+    const dayCount = jobsOnDay.filter(row => wibDateKey(row.scheduled_at) === dateKey).length;
+    if (dayCount < POSTS_PER_DAY_LIMIT) {
+      return { slot: candidate.toISOString(), date: dateKey };
+    }
+    candidate = new Date(candidate.getTime() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+  }
+
   throw new Error('Tidak ada slot publish tersedia dalam 1 tahun');
 }
 
@@ -197,56 +214,17 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
     return res.status(201).json({ ok: true, results });
   }
 
-  const defaultTimes = ['08:00', '14:00', '20:00'];
-  const slots = Array.isArray(times) ? times : defaultTimes;
-  const cleanTimes = [...new Set(slots
-    .map(t => String(t).trim())
-    .filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)))].slice(0, 3);
-  if (!cleanTimes.length) return res.status(400).json({ error: 'Waktu jadwal tidak valid' });
-
-  const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : nowWib;
   const jobs = [];
 
-  let cursorDate = startDate;
-  let cursorTimeIndex = 0;
   for (const keyword of list) {
-    let scheduled = wibSlot(cursorDate, cleanTimes[cursorTimeIndex] || cleanTimes[0]);
-    let iso = scheduled.toISOString();
-    if (scheduled.getTime() <= Date.now()) {
-      const next = await nextAvailableSlot(cursorDate, cleanTimes, website_id);
-      iso = next.slot;
-      cursorDate = next.date;
-      cursorTimeIndex = cleanTimes.indexOf(iso.slice(11, 16)) >= 0
-        ? cleanTimes.indexOf(iso.slice(11, 16)) + 1
-        : 0;
-    } else {
-      const dayCountRow = await db.get(
-        "SELECT COUNT(*) n FROM article_jobs WHERE website_id=? AND status IN ('queued','published') AND scheduled_at::date=?",
-        [website_id, iso.slice(0, 10)]
-      );
-      const dayCount = Number(dayCountRow?.n || 0);
-      if (dayCount >= 3) {
-        const next = await nextAvailableSlot(cursorDate, cleanTimes, website_id);
-        iso = next.slot;
-        cursorDate = next.date;
-        cursorTimeIndex = 0;
-      }
-    }
+    const next = await nextAvailableSlot(website_id);
+    const iso = next.slot;
 
     const info = await db.run(`INSERT INTO article_jobs
       (website_id, keyword, audience, location, scheduled_at, status)
       VALUES (?, ?, ?, ?, ?, 'queued')`,
       [website_id, keyword, audience || null, location || null, iso]);
     jobs.push({ id: info.lastInsertRowid, keyword, scheduled_at: iso });
-
-    cursorTimeIndex++;
-    if (cursorTimeIndex >= cleanTimes.length) {
-      cursorTimeIndex = 0;
-      const d = new Date(`${cursorDate}T12:00:00+07:00`);
-      d.setUTCDate(d.getUTCDate() + 1);
-      cursorDate = d.toISOString().slice(0, 10);
-    }
   }
 
   res.status(201).json({ ok: true, jobs });
@@ -260,7 +238,6 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
     }
   }
 
-  const defaultTimes = ['08:00', '14:00', '20:00'];
   const now = new Date();
   const due = await db.all(
     "SELECT * FROM article_jobs WHERE status='queued' AND scheduled_at<=? ORDER BY scheduled_at ASC",
@@ -270,20 +247,6 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
   for (const job of due) {
     try {
       await db.run("UPDATE article_jobs SET status='processing', updated_at=NOW() WHERE id=?", [job.id]);
-      const dayCountRow = await db.get(
-        "SELECT COUNT(*) n FROM article_jobs WHERE website_id=? AND status='published' AND scheduled_at::date=?",
-        [job.website_id, job.scheduled_at.toISOString ? job.scheduled_at.toISOString().slice(0,10) : String(job.scheduled_at).slice(0,10)]
-      );
-      const dayCount = Number(dayCountRow?.n || 0);
-      if (dayCount >= 3) {
-        const dateValue = job.scheduled_at.toISOString ? job.scheduled_at.toISOString().slice(0,10) : String(job.scheduled_at).slice(0,10);
-        const next = await nextAvailableSlot(dateValue, defaultTimes, job.website_id);
-        await db.run("UPDATE article_jobs SET scheduled_at=?, updated_at=NOW() WHERE id=?",
-          [next.slot, job.id]);
-        processed.push({ id: job.id, keyword: job.keyword, rescheduled: next.slot });
-        continue;
-      }
-
       const article = await generateAndSave({
         keyword: job.keyword,
         audience: job.audience,
