@@ -37,7 +37,25 @@ function validateGeneratedArticle(article) {
   }
 }
 
-async function generateAndSave({ keyword, audience, location, websiteId }) {
+function buildMetaDescription({ keyword, contactName, contactPhone }, target = 150) {
+  const kw = String(keyword || '').trim();
+  const contact = [String(contactName || '').trim(), String(contactPhone || '').trim()].filter(Boolean).join(' ').trim();
+  if (!contact) return '';
+  const leftTpl = `Cari ${kw}? Solusi tepat dan terpercaya. Hubungi `;
+  const rightTpl = ` untuk info harga, promo, dan konsultasi gratis. Respon cepat hari ini.`;
+  const room = target - contact.length;
+  const leftLen = Math.floor(room / 2);
+  let left = leftTpl;
+  if (left.length > leftLen) left = left.slice(0, leftLen - 1).trimEnd() + ' ';
+  if (left.length < leftLen) left = left.padEnd(leftLen, ' ');
+  const rightLen = target - left.length - contact.length;
+  let right = rightTpl;
+  if (right.length > rightLen) right = right.slice(0, rightLen).trimEnd();
+  if (right.length < rightLen) right = right.padEnd(rightLen, ' ');
+  return (left + contact + right).slice(0, target).trim();
+}
+
+async function generateAndSave({ keyword, audience, location, websiteId, contactName, contactPhone }) {
   const kw = String(keyword).trim();
   const site = websiteId ? await db.get('SELECT * FROM websites WHERE id = ?', [websiteId]) : null;
   let siteHost = '';
@@ -58,6 +76,8 @@ async function generateAndSave({ keyword, audience, location, websiteId }) {
     content_html: ai.content_html || '',
     faq: Array.isArray(ai.faq) ? ai.faq : [],
   };
+  const customMeta = buildMetaDescription({ keyword: kw, contactName, contactPhone }, 150);
+  if (customMeta) article.meta_description = customMeta;
   if (!article.content_html) {
     const err = new Error('Gemini tidak mengembalikan content_html');
     err.status = 502;
@@ -206,16 +226,16 @@ router.delete('/websites/:id', requireAuth, handle(async (req, res) => {
 }));
 
 router.post('/articles/generate', requireAuth, handle(async (req, res) => {
-  const { keyword, audience, location, website_id } = req.body || {};
+  const { keyword, audience, location, website_id, contact_name, contact_phone } = req.body || {};
   if (!keyword || !String(keyword).trim()) {
     return res.status(400).json({ error: 'Keyword wajib diisi' });
   }
-  const article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
+  const article = await generateAndSave({ keyword, audience, location, websiteId: website_id, contactName: contact_name, contactPhone: contact_phone });
   res.status(201).json(article);
 }));
 
 router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
-  const { keywords, audience, location, website_id, mode = 'scheduled', date, times } = req.body || {};
+  const { keywords, audience, location, website_id, mode = 'scheduled', date, times, contact_name, contact_phone } = req.body || {};
   const list = String(keywords || '')
     .split(/\r?\n|,/)
     .map(k => k.trim())
@@ -246,7 +266,7 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
 
     let article;
     try {
-      article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
+      article = await generateAndSave({ keyword, audience, location, websiteId: website_id, contactName: contact_name, contactPhone: contact_phone });
       validateGeneratedArticle(article);
     } catch (err) {
       // Generate gagal (mis. AI high demand): jangan simpan job/artikel gagal ke Supabase.

@@ -190,6 +190,8 @@ $('#generate-form').addEventListener('submit', async (e) => {
       method: 'POST',
       body: {
         keywords: f.keywords,
+        contact_name: f.contact_name,
+        contact_phone: f.contact_phone,
         audience: f.audience,
         location: f.location,
         website_id: Number(f.website_id) || null,
