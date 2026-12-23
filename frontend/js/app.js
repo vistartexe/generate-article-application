@@ -1,0 +1,219 @@
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function api(path, options = {}) {
+  const res = await fetch('/api' + path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
+  return data;
+}
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function showView(loggedIn) {
+  $('#login-view').classList.toggle('hidden', loggedIn);
+  $('#app-view').classList.toggle('hidden', !loggedIn);
+}
+
+function badge(status) {
+  const map = { draft_wp: ['ok', 'Draft WP'], failed: ['bad', 'Gagal'], generated: ['neutral', 'Generated'] };
+  const [cls, label] = map[status] || ['neutral', status];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function scoreBadge(v) {
+  const cls = v >= 80 ? 'ok' : v >= 60 ? 'warn' : 'bad';
+  return `<span class="badge ${cls}">${v ?? '-'}</span>`;
+}
+
+// ---------- Auth ----------
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#login-error').textContent = '';
+  try {
+    await api('/auth/login', { method: 'POST', body: { email: $('#login-email').value, password: $('#login-password').value } });
+    await enterApp();
+  } catch (err) {
+    $('#login-error').textContent = err.message;
+  }
+});
+
+$('#logout-btn').addEventListener('click', async () => {
+  await api('/auth/logout', { method: 'POST' });
+  showView(false);
+});
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('main .panel').forEach(p => p.classList.add('hidden'));
+  const tab = btn.dataset.tab;
+  $('#tab-' + tab).classList.remove('hidden');
+  loaders[tab]?.();
+}));
+
+const loaders = {
+  dashboard: async () => {
+    const d = await api('/dashboard');
+    $('#stat-websites').textContent = d.websites;
+    $('#stat-articles').textContent = d.articles;
+    $('#stat-drafts').textContent = d.drafts;
+    $('#stat-failed').textContent = d.failed;
+  },
+  websites: loadWebsites,
+  generate: loadWebsiteOptions,
+  articles: loadArticles,
+};
+
+// ---------- Websites ----------
+async function loadWebsites() {
+  const rows = await api('/websites');
+  $('#website-rows').innerHTML = rows.map(w => `
+    <tr>
+      <td>${esc(w.name)}</td><td>${esc(w.url)}</td><td>${esc(w.username)}</td>
+      <td>${w.last_status === 'connected' ? '<span class="badge ok">Connected</span>' : w.last_status === 'failed' ? '<span class="badge bad">Failed</span>' : '<span class="badge neutral">Belum dites</span>'}</td>
+      <td>
+        <button class="btn small" data-test="${w.id}">Test</button>
+        <button class="btn small" data-del="${w.id}">Hapus</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada website</td></tr>';
+}
+
+$('#website-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('/websites', { method: 'POST', body: f });
+    e.target.reset();
+    $('#website-msg').textContent = 'Website disimpan. Jalankan Test untuk memverifikasi.';
+    loadWebsites();
+  } catch (err) {
+    $('#website-msg').textContent = err.message;
+  }
+});
+
+$('#website-rows').addEventListener('click', async (e) => {
+  const test = e.target.dataset.test;
+  const del = e.target.dataset.del;
+  if (test) {
+    e.target.disabled = true;
+    try {
+      const r = await api(`/websites/${test}/test`, { method: 'POST' });
+      toast(r.ok ? `Terhubung sebagai ${r.user}` : r.message);
+    } catch (err) {
+      toast(err.message);
+    }
+    loadWebsites();
+  }
+  if (del && confirm('Hapus website ini?')) {
+    await api(`/websites/${del}`, { method: 'DELETE' });
+    loadWebsites();
+  }
+});
+
+async function loadWebsiteOptions() {
+  const rows = await api('/websites');
+  $('#generate-website').innerHTML = rows.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')
+    || '<option value="">(belum ada website)</option>';
+}
+
+// ---------- Generate ----------
+$('#generate-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  const f = Object.fromEntries(new FormData(e.target));
+  btn.disabled = true;
+  $('#generate-msg').textContent = 'Sedang membuat artikel...';
+  try {
+    const article = await api('/articles/generate', { method: 'POST', body: { ...f, website_id: Number(f.website_id) || null } });
+    $('#generate-msg').textContent = 'Artikel dibuat.';
+    renderPreview(article);
+  } catch (err) {
+    $('#generate-msg').textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function renderPreview(a) {
+  const report = a.seo_report || {};
+  const checks = (report.checks || []).map(c => `<li class="${c.pass ? 'pass' : 'fail'}">${c.pass ? '✔' : '✖'} ${esc(c.name)}</li>`).join('');
+  const box = $('#article-preview');
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <h2>${esc(a.title)}</h2>
+    <p class="muted">Keyword: ${esc(a.keyword)} · SEO ${scoreBadge(a.seo_score)} · GEO ${scoreBadge(a.geo_score)} · ${badge(a.status)}</p>
+    <p><strong>Meta title:</strong> ${esc(a.meta_title)} (${(a.meta_title || '').length}/60)<br>
+       <strong>Meta description:</strong> ${esc(a.meta_description)} (${(a.meta_description || '').length}/155)<br>
+       <strong>Slug:</strong> ${esc(a.slug)}</p>
+    <details><summary>Cek SEO/GEO</summary><ul class="checks">${checks}</ul></details>
+    <div class="preview-body">${a.content_html}</div>
+    <p style="margin-top:12px">
+      <button class="btn primary" id="draft-btn">Simpan sebagai Draft WordPress</button>
+      <span id="draft-msg" class="muted"></span>
+    </p>`;
+  $('#draft-btn').addEventListener('click', () => sendDraft(a.id));
+}
+
+async function sendDraft(id) {
+  const btn = $('#draft-btn');
+  btn.disabled = true;
+  $('#draft-msg').textContent = 'Mengirim ke WordPress...';
+  const sel = $('#generate-website').value;
+  try {
+    const a = await api(`/articles/${id}/draft`, { method: 'POST', body: { website_id: Number(sel) || null } });
+    $('#draft-msg').innerHTML = `Draft dibuat (ID ${a.wp_post_id}). <a href="${esc(a.wp_link)}" target="_blank" rel="noopener">Buka</a>`;
+    renderPreview(a);
+  } catch (err) {
+    $('#draft-msg').textContent = err.message;
+    btn.disabled = false;
+  }
+}
+
+// ---------- Articles ----------
+async function loadArticles() {
+  const rows = await api('/articles');
+  $('#article-rows').innerHTML = rows.map(a => `
+    <tr>
+      <td>${a.id}</td><td>${esc(a.keyword)}</td><td>${scoreBadge(a.seo_score)}</td><td>${scoreBadge(a.geo_score)}</td>
+      <td>${badge(a.status)}${a.wp_link ? ` <a href="${esc(a.wp_link)}" target="_blank" rel="noopener">WP</a>` : ''}</td>
+      <td><button class="btn small" data-open="${a.id}">Buka</button></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada artikel</td></tr>';
+}
+
+$('#article-rows').addEventListener('click', async (e) => {
+  const id = e.target.dataset.open;
+  if (!id) return;
+  const a = await api(`/articles/${id}`);
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'generate'));
+  document.querySelectorAll('main .panel').forEach(p => p.classList.add('hidden'));
+  $('#tab-generate').classList.remove('hidden');
+  loadWebsiteOptions();
+  renderPreview(a);
+});
+
+// ---------- Startup ----------
+async function enterApp() {
+  showView(true);
+  document.querySelector('.tab[data-tab="dashboard"]').click();
+}
+
+(async function init() {
+  try {
+    await api('/auth/me');
+    await enterApp();
+  } catch {
+    showView(false);
+  }
+})();

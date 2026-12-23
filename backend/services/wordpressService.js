@@ -1,0 +1,72 @@
+// Semua request WordPress memakai Application Password (Basic Auth) dari backend.
+// Header Authorization dibangun sekali tanpa spasi tambahan.
+function authHeader(username, appPassword) {
+  const token = Buffer.from(`${username}:${appPassword}`).toString('base64');
+  return `Basic ${token}`;
+}
+
+function normalizeBase(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+async function wpFetch(site, endpoint, options = {}) {
+  const base = normalizeBase(site.url);
+  let res;
+  try {
+    res = await fetch(`${base}/wp-json/${endpoint}`, {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: authHeader(site.username, site.app_password),
+        ...(options.headers || {}),
+      },
+    });
+  } catch {
+    return { status: 0, ok: false, data: { message: `Tidak bisa terhubung ke ${base}. Periksa URL dan koneksi internet.` } };
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  return { status: res.status, ok: res.ok, data };
+}
+
+// Tes koneksi: user terautentikasi dan endpoint posts bisa diakses.
+async function testConnection(site) {
+  const me = await wpFetch(site, 'wp/v2/users/me?context=edit');
+  if (!me.ok) {
+    return { ok: false, status: me.status, message: describeError(me) };
+  }
+  const caps = me.data?.capabilities || {};
+  if (!caps.publish_posts && !caps.edit_posts) {
+    return { ok: false, status: 403, message: 'User tidak punya izin membuat post' };
+  }
+  return { ok: true, status: me.status, user: me.data.name || me.data.slug };
+}
+
+async function createDraft(site, article) {
+  const res = await wpFetch(site, 'wp/v2/posts', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: article.title,
+      content: article.content_html,
+      slug: article.slug,
+      status: 'draft',
+      excerpt: article.meta_description || '',
+    }),
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: describeError(res) };
+  }
+  return { ok: true, id: res.data.id, link: res.data.link };
+}
+
+function describeError(res) {
+  const detail = res.data && typeof res.data === 'object' ? res.data.message || res.data.code : '';
+  if (res.status === 401) return `Autentikasi gagal (401). Periksa username dan Application Password. ${detail}`.trim();
+  if (res.status === 403) return `Akses ditolak (403). Kemungkinan WAF/plugin keamanan atau header Authorization diblokir hosting. ${detail}`.trim();
+  if (res.status === 404) return `Endpoint REST tidak ditemukan (404). Periksa URL dan permalink WordPress. ${detail}`.trim();
+  return `WordPress HTTP ${res.status}. ${detail}`.trim();
+}
+
+module.exports = { testConnection, createDraft, authHeader };

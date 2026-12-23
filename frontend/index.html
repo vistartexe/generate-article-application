@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEO & GEO Automation Studio</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <section id="login-view" class="login-wrap hidden">
+    <form id="login-form" class="card login-card">
+      <h1>SEO &amp; GEO Studio</h1>
+      <p class="muted">AI-Powered Content Intelligence &amp; WordPress Draft</p>
+      <label>Email <input type="email" id="login-email" required></label>
+      <label>Password <input type="password" id="login-password" required></label>
+      <button type="submit" class="btn primary">Masuk</button>
+      <p id="login-error" class="error"></p>
+    </form>
+  </section>
+
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <strong>SEO &amp; GEO Studio</strong>
+      <button id="logout-btn" class="btn ghost">Keluar</button>
+    </header>
+    <nav class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="websites">Website</button>
+      <button class="tab" data-tab="generate">Generate Artikel</button>
+      <button class="tab" data-tab="articles">Artikel</button>
+    </nav>
+
+    <main>
+      <section id="tab-dashboard" class="panel">
+        <div class="stats">
+          <div class="card stat"><span id="stat-websites">0</span><small>Website</small></div>
+          <div class="card stat"><span id="stat-articles">0</span><small>Artikel</small></div>
+          <div class="card stat"><span id="stat-drafts">0</span><small>Draft WordPress</small></div>
+          <div class="card stat"><span id="stat-failed">0</span><small>Gagal</small></div>
+        </div>
+      </section>
+
+      <section id="tab-websites" class="panel hidden">
+        <form id="website-form" class="card form-grid">
+          <h2>Tambah Website WordPress</h2>
+          <label>Nama <input name="name" required></label>
+          <label>URL <input name="url" placeholder="https://contoh.com" required></label>
+          <label>Username WordPress <input name="username" required></label>
+          <label>Application Password <input name="app_password" type="password" required></label>
+          <button type="submit" class="btn primary">Simpan Website</button>
+          <p id="website-msg" class="muted"></p>
+        </form>
+        <div class="card">
+          <h2>Daftar Website</h2>
+          <table>
+            <thead><tr><th>Nama</th><th>URL</th><th>User</th><th>Status</th><th></th></tr></thead>
+            <tbody id="website-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-generate" class="panel hidden">
+        <form id="generate-form" class="card form-grid">
+          <h2>Generate Artikel</h2>
+          <label>Keyword utama <input name="keyword" required></label>
+          <label>Audiens <input name="audience" placeholder="Pemilik bisnis lokal"></label>
+          <label>Lokasi <input name="location" value="Indonesia"></label>
+          <label>Website tujuan
+            <select name="website_id" id="generate-website"></select>
+          </label>
+          <button type="submit" class="btn primary">Generate</button>
+          <p id="generate-msg" class="muted"></p>
+        </form>
+        <div id="article-preview" class="card hidden"></div>
+      </section>
+
+      <section id="tab-articles" class="panel hidden">
+        <div class="card">
+          <h2>Daftar Artikel</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Keyword</th><th>SEO</th><th>GEO</th><th>Status</th><th></th></tr></thead>
+            <tbody id="article-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
