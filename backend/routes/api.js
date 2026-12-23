@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { generateArticle } = require('../services/geminiService');
@@ -52,8 +53,11 @@ async function generateAndSave({ keyword, audience, location, websiteId }) {
   return await getArticle(info.lastInsertRowid);
 }
 
-const POST_MIN_GAP_HOURS = 3;
 const POSTS_PER_DAY_LIMIT = 3;
+
+function randomPostGapHours() {
+  return [2, 3, 4][crypto.randomInt(3)];
+}
 
 function wibDateTime(isoOrDate) {
   return new Date(isoOrDate);
@@ -70,10 +74,10 @@ async function nextAvailableSlot(websiteId) {
     [websiteId]
   );
 
-  let candidate = new Date(Date.now() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+  let candidate = new Date(Date.now() + randomPostGapHours() * 60 * 60 * 1000);
   if (lastRow?.scheduled_at) {
     const last = new Date(lastRow.scheduled_at);
-    const afterLast = new Date(last.getTime() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+    const afterLast = new Date(last.getTime() + randomPostGapHours() * 60 * 60 * 1000);
     if (afterLast > candidate) candidate = afterLast;
   }
 
@@ -87,7 +91,7 @@ async function nextAvailableSlot(websiteId) {
     if (dayCount < POSTS_PER_DAY_LIMIT) {
       return { slot: candidate.toISOString(), date: dateKey };
     }
-    candidate = new Date(candidate.getTime() + POST_MIN_GAP_HOURS * 60 * 60 * 1000);
+    candidate = new Date(candidate.getTime() + randomPostGapHours() * 60 * 60 * 1000);
   }
 
   throw new Error('Tidak ada slot publish tersedia dalam 1 tahun');
