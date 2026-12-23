@@ -94,9 +94,7 @@ const loaders = {
     const d = await api('/dashboard');
     $('#stat-websites').textContent = d.websites;
     $('#stat-articles').textContent = d.articles;
-    $('#stat-drafts').textContent = d.drafts;
     $('#stat-scheduled').textContent = d.scheduled;
-    $('#stat-failed').textContent = d.failed;
     const jobs = await api('/jobs');
     const statusLabel = {
       queued: ['neutral', 'Menunggu'],
