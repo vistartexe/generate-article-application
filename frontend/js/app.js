@@ -152,7 +152,7 @@ $('#generate-form').addEventListener('submit', async (e) => {
     });
     const count = r.jobs?.length || 0;
     $('#generate-msg').textContent = `${count} keyphrase terjadwalkan otomatis (maks. 3 artikel/hari).`;
-    loadDashboard();
+    await loaders.dashboard();
     loadArticles();
   } catch (err) {
     $('#generate-msg').textContent = err.message;
