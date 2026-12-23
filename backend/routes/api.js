@@ -4,11 +4,12 @@ const db = require('../db');
 const { generateArticle } = require('../services/geminiService');
 const { testConnection, createDraft } = require('../services/wordpressService');
 const { checkArticle } = require('../services/seoGeoEngine');
+const { createAuthCookie, clearAuthCookie, readUserId } = require('../authCookie');
 
 const router = express.Router();
 
 function requireAuth(req, res, next) {
-  if (req.session && req.session.userId) return next();
+  if (readUserId(req)) return next();
   return res.status(401).json({ error: 'Belum login' });
 }
 
@@ -28,17 +29,19 @@ router.post('/auth/login', handle(async (req, res) => {
   if (!user || !bcrypt.compareSync(String(password || ''), user.password_hash)) {
     return res.status(401).json({ error: 'Email atau password salah' });
   }
-  req.session.userId = user.id;
+  res.setHeader('Set-Cookie', createAuthCookie(user.id));
   res.json({ ok: true });
 }));
 
 router.post('/auth/logout', (req, res) => {
-  req.session.destroy(() => res.json({ ok: true }));
+  res.setHeader('Set-Cookie', clearAuthCookie());
+  res.json({ ok: true });
 });
 
 router.get('/auth/me', (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: 'Belum login' });
-  const user = db.prepare('SELECT id, email FROM users WHERE id = ?').get(req.session.userId);
+  const userId = readUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Belum login' });
+  const user = db.prepare('SELECT id, email FROM users WHERE id = ?').get(userId);
   res.json(user);
 });
 
