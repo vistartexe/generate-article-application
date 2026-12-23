@@ -1,8 +1,11 @@
 const path = require('path');
+const os = require('os');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
 
-const dataDir = path.join(__dirname, '..', 'data');
+const dataDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'seo-geo-studio')
+  : path.join(__dirname, '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 const db = new DatabaseSync(path.join(dataDir, 'studio.db'));

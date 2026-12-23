@@ -15,7 +15,9 @@ const isProd = process.env.NODE_ENV === 'production';
 function ensureSessionSecret() {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   // Jika belum diset, buat secret acak dan simpan di data/ agar sesi tetap valid saat restart.
-  const file = path.join(__dirname, '..', 'data', 'session.secret');
+  const file = process.env.VERCEL
+    ? path.join(require('os').tmpdir(), 'seo-geo-session.secret')
+    : path.join(__dirname, '..', 'data', 'session.secret');
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
   const secret = crypto.randomBytes(48).toString('hex');
   fs.writeFileSync(file, secret);
