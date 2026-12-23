@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS article_jobs (
   location TEXT,
   scheduled_at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued',
+  generated_article_id INTEGER REFERENCES articles(id) ON DELETE SET NULL,
   published_article_id INTEGER,
   published_at TEXT,
   error TEXT,

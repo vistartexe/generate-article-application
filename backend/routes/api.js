@@ -74,12 +74,16 @@ async function nextAvailableSlot(websiteId) {
     [websiteId]
   );
 
-  let candidate = new Date(Date.now() + randomPostGapHours() * 60 * 60 * 1000);
+  let candidate;
   if (lastRow?.scheduled_at) {
     const last = new Date(lastRow.scheduled_at);
     const afterLast = new Date(last.getTime() + randomPostGapHours() * 60 * 60 * 1000);
-    if (afterLast > candidate) candidate = afterLast;
+    candidate = afterLast;
+  } else {
+    candidate = new Date();
   }
+
+  candidate = clampToPublishingHours(candidate);
 
   for (let i = 0; i < 366 * 24; i++) {
     const dateKey = wibDateKey(candidate);
@@ -91,10 +95,24 @@ async function nextAvailableSlot(websiteId) {
     if (dayCount < POSTS_PER_DAY_LIMIT) {
       return { slot: candidate.toISOString(), date: dateKey };
     }
-    candidate = new Date(candidate.getTime() + randomPostGapHours() * 60 * 60 * 1000);
+    candidate = clampToPublishingHours(
+      new Date(candidate.getTime() + randomPostGapHours() * 60 * 60 * 1000)
+    );
   }
 
   throw new Error('Tidak ada slot publish tersedia dalam 1 tahun');
+}
+
+function clampToPublishingHours(candidate) {
+  const wib = new Date(candidate.getTime() + 7 * 60 * 60 * 1000);
+  const minuteOfDay = wib.getUTCHours() * 60 + wib.getUTCMinutes();
+  if (minuteOfDay < 360) {
+    wib.setUTCHours(6, 0, 0, 0);
+  } else if (minuteOfDay > 1380) {
+    wib.setUTCDate(wib.getUTCDate() + 1);
+    wib.setUTCHours(6, 0, 0, 0);
+  }
+  return new Date(wib.getTime() - 7 * 60 * 60 * 1000);
 }
 
 router.post('/auth/login', handle(async (req, res) => {
@@ -224,11 +242,22 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
     const next = await nextAvailableSlot(website_id);
     const iso = next.slot;
 
+    let generatedArticleId = null;
+    let jobStatus = 'queued';
+    let jobError = null;
+    try {
+      const article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
+      generatedArticleId = article.id;
+    } catch (err) {
+      jobStatus = 'failed';
+      jobError = err.message;
+    }
+
     const info = await db.run(`INSERT INTO article_jobs
-      (website_id, keyword, audience, location, scheduled_at, status)
-      VALUES (?, ?, ?, ?, ?, 'queued')`,
-      [website_id, keyword, audience || null, location || null, iso]);
-    jobs.push({ id: info.lastInsertRowid, keyword, scheduled_at: iso });
+      (website_id, keyword, audience, location, scheduled_at, status, generated_article_id, error)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [website_id, keyword, audience || null, location || null, iso, jobStatus, generatedArticleId, jobError]);
+    jobs.push({ id: info.lastInsertRowid, keyword, scheduled_at: iso, status: jobStatus, article_id: generatedArticleId });
   }
 
   res.status(201).json({ ok: true, jobs });
@@ -251,12 +280,18 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
   for (const job of due) {
     try {
       await db.run("UPDATE article_jobs SET status='processing', updated_at=NOW() WHERE id=?", [job.id]);
-      const article = await generateAndSave({
-        keyword: job.keyword,
-        audience: job.audience,
-        location: job.location,
-        websiteId: job.website_id,
-      });
+      let article = job.generated_article_id
+        ? await getArticle(job.generated_article_id)
+        : null;
+      if (!article) {
+        article = await generateAndSave({
+          keyword: job.keyword,
+          audience: job.audience,
+          location: job.location,
+          websiteId: job.website_id,
+        });
+        await db.run("UPDATE article_jobs SET generated_article_id=? WHERE id=?", [article.id, job.id]);
+      }
       const site = await db.get('SELECT * FROM websites WHERE id = ?', [job.website_id]);
       if (!site) throw new Error('Website tujuan tidak ditemukan');
       const result = await createDraft(site, article, 'publish');
@@ -283,13 +318,13 @@ router.get('/articles', requireAuth, handle(async (req, res) => {
 
 router.get('/jobs', requireAuth, handle(async (req, res) => {
   const rows = await db.all(`SELECT j.id, j.website_id, w.name AS website_name,
-    j.keyword, j.scheduled_at, j.status, j.published_article_id, j.published_at, j.error, j.created_at
+    j.keyword, j.scheduled_at, j.status, j.generated_article_id, j.published_article_id, j.published_at, j.error, j.created_at
     ,a.title AS article_title, a.meta_description AS article_meta_description,
     a.seo_score AS article_seo_score, a.geo_score AS article_geo_score,
     a.status AS article_status, a.wp_link AS article_wp_link
     FROM article_jobs j
     LEFT JOIN websites w ON w.id = j.website_id
-    LEFT JOIN articles a ON a.id = j.published_article_id
+    LEFT JOIN articles a ON a.id = COALESCE(j.generated_article_id, j.published_article_id)
     ORDER BY j.scheduled_at ASC`);
   res.json(rows);
 }));

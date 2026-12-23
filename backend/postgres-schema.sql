@@ -43,9 +43,13 @@ CREATE TABLE IF NOT EXISTS article_jobs (
   location TEXT,
   scheduled_at TIMESTAMPTZ NOT NULL,
   status TEXT NOT NULL DEFAULT 'queued',
+  generated_article_id BIGINT REFERENCES articles(id) ON DELETE SET NULL,
   published_article_id BIGINT,
   published_at TIMESTAMPTZ,
   error TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE article_jobs
+  ADD COLUMN IF NOT EXISTS generated_article_id BIGINT REFERENCES articles(id) ON DELETE SET NULL;

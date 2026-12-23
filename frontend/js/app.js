@@ -104,8 +104,9 @@ const loaders = {
       const schedule = j.scheduled_at
         ? new Date(j.scheduled_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })
         : '-';
-      const result = j.status === 'published'
-        ? `<button class="btn small" data-view-article="${j.published_article_id}">Lihat artikel</button>
+      const previewId = j.generated_article_id || j.published_article_id;
+      const result = previewId
+        ? `<button class="btn small" data-view-article="${previewId}">Lihat artikel</button>
            ${j.article_wp_link ? `<a class="btn small" href="${esc(j.article_wp_link)}" target="_blank" rel="noopener">Buka WP</a>` : ''}`
         : esc(j.error || '-');
       return `<tr>
