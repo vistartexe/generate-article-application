@@ -59,6 +59,10 @@ app.use('/api', apiRouter);
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use((req, res) => res.status(404).json({ error: 'Tidak ditemukan' }));
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
