@@ -196,15 +196,7 @@ $('#generate-form').addEventListener('submit', async (e) => {
       },
     });
     const jobs = r.jobs || [];
-    const first = jobs[0];
-    const restCount = Math.max(0, jobs.length - 1);
-    if (first?.status === 'published') {
-      $('#generate-msg').textContent = `Artikel pertama dipublish. ${restCount ? `${restCount} keyword terjadwal.` : 'Tidak ada keyword lain yang dijadwalkan.'} Maks. 3 artikel/hari.`;
-    } else if (first?.status === 'failed') {
-      $('#generate-msg').textContent = `Artikel pertama gagal: ${esc(first.error || 'Tidak diketahui')}`;
-    } else {
-      $('#generate-msg').textContent = `${jobs.length} keyword diproses.`;
-    }
+    $('#generate-msg').textContent = `${jobs.length} keyword masuk antrian posting. Gap acak 2–4 jam, maksimal 3 artikel/hari.`;
     await loaders.dashboard();
     loadArticles();
   } catch (err) {

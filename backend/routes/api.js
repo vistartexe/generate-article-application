@@ -81,7 +81,7 @@ function wibDateKey(isoOrDate) {
 
 async function nextAvailableSlot(websiteId) {
   const lastRow = await db.get(
-    "SELECT scheduled_at FROM article_jobs WHERE website_id=? AND status IN ('queued','processing','published') ORDER BY scheduled_at DESC LIMIT 1",
+    "SELECT scheduled_at FROM article_jobs WHERE website_id=? AND status IN ('queued','processing') ORDER BY scheduled_at DESC LIMIT 1",
     [websiteId]
   );
 
@@ -225,75 +225,9 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
   const site = await db.get('SELECT * FROM websites WHERE id = ?', [website_id]);
   if (!site) return res.status(404).json({ error: 'Website tidak ditemukan' });
 
-  if (mode === 'immediate') {
-    const results = [];
-    for (const keyword of list) {
-      try {
-        const article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
-        const result = await createDraft(site, article, 'publish');
-        if (!result.ok) {
-          await db.run("UPDATE articles SET status='failed', error=?, updated_at=NOW() WHERE id=?",
-            [result.message, article.id]);
-          results.push({ keyword, ok: false, error: result.message });
-        } else {
-          await db.run("UPDATE articles SET status='published', wp_post_id=?, wp_link=?, error=NULL, updated_at=NOW() WHERE id=?",
-            [result.id, result.link, article.id]);
-          results.push({ keyword, ok: true, id: result.id, link: result.link });
-        }
-      } catch (err) {
-        results.push({ keyword, ok: false, error: err.message });
-      }
-    }
-    return res.status(201).json({ ok: true, results });
-  }
-
   const jobs = [];
 
-  const [firstKeyword, ...remainingKeywords] = list;
-
-  try {
-    const firstArticle = await generateAndSave({
-      keyword: firstKeyword,
-      audience,
-      location,
-      websiteId: website_id,
-    });
-    const publishResult = await createDraft(site, firstArticle, 'publish');
-    const firstStatus = publishResult.ok ? 'published' : 'failed';
-    let firstWpPostId = null;
-    let firstWpLink = null;
-    let firstError = null;
-
-    if (publishResult.ok) {
-      firstWpPostId = publishResult.id;
-      firstWpLink = publishResult.link;
-      await db.run("UPDATE articles SET status='published', wp_post_id=?, wp_link=?, error=NULL, updated_at=NOW() WHERE id=?",
-        [publishResult.id, publishResult.link, firstArticle.id]);
-    } else {
-      firstError = publishResult.message;
-      await db.run("UPDATE articles SET status='failed', error=?, updated_at=NOW() WHERE id=?",
-        [publishResult.message, firstArticle.id]);
-    }
-
-    const firstJob = await db.run(`INSERT INTO article_jobs
-      (website_id, keyword, audience, location, scheduled_at, status, generated_article_id, published_article_id, published_at, error)
-      VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?)`,
-      [website_id, firstKeyword, audience || null, location || null, firstStatus,
-        firstArticle.id, firstWpPostId, publishResult.ok ? new Date().toISOString() : null, firstError]);
-    jobs.push({
-      id: firstJob.lastInsertRowid,
-      keyword: firstKeyword,
-      scheduled_at: new Date().toISOString(),
-      status: firstStatus,
-      article_id: firstArticle.id,
-      wp_link: firstWpLink,
-    });
-  } catch (err) {
-    // Generate gagal (mis. AI high demand): jangan tinggalkan data artikel/job di Supabase.
-    jobs.push({ keyword: firstKeyword, status: 'failed', error: err.message });
-  }
-
-  for (const keyword of remainingKeywords) {
+  for (const keyword of list) {
     const next = await nextAvailableSlot(website_id);
     const iso = next.slot;
 
