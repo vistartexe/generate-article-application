@@ -218,49 +218,7 @@ function renderPreview(a) {
        <strong>Meta description:</strong> ${esc(a.meta_description)} (${(a.meta_description || '').length}/155)<br>
        <strong>Slug:</strong> ${esc(a.slug)}</p>
     <details><summary>Cek SEO/GEO</summary><ul class="checks">${checks}</ul></details>
-    <div class="preview-body">${a.content_html}</div>
-    <p style="margin-top:12px">
-      <button class="btn" id="draft-btn">Simpan sebagai Draft WordPress</button>
-      <button class="btn primary" id="publish-btn">Publish ke WordPress</button>
-      ${a.wp_post_id ? '<button class="btn" id="yoast-btn">Sinkronkan Meta Yoast</button>' : ''}
-      <span id="draft-msg" class="muted"></span>
-    </p>`;
-  $('#draft-btn').addEventListener('click', () => sendDraft(a.id, false));
-  $('#publish-btn').addEventListener('click', () => sendDraft(a.id, true));
-  if (a.wp_post_id) $('#yoast-btn').addEventListener('click', () => syncYoast(a.id));
-}
-
-async function syncYoast(id) {
-  const btn = $('#yoast-btn');
-  btn.disabled = true;
-  $('#draft-msg').textContent = 'Sinkronkan meta Yoast...';
-  try {
-    await api(`/articles/${id}/sync-yoast`, { method: 'POST', body: {} });
-    $('#draft-msg').textContent = 'Meta Yoast sudah disinkronkan. Muat ulang/refresh editor WordPress.';
-  } catch (err) {
-    $('#draft-msg').textContent = err.message;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function sendDraft(id, publish) {
-  if (publish && !confirm('Artikel ini akan langsung tayang (publish) di WordPress. Lanjutkan?')) return;
-  const btn = $('#draft-btn');
-  const pbtn = $('#publish-btn');
-  btn.disabled = true;
-  pbtn.disabled = true;
-  $('#draft-msg').textContent = publish ? 'Mempublish ke WordPress...' : 'Mengirim ke WordPress...';
-  const sel = $('#generate-website').value;
-  try {
-    const a = await api(`/articles/${id}/draft`, { method: 'POST', body: { website_id: Number(sel) || null, publish } });
-    $('#draft-msg').innerHTML = `Draft dibuat (ID ${a.wp_post_id}). <a href="${esc(a.wp_link)}" target="_blank" rel="noopener">Buka</a>`;
-    renderPreview(a);
-  } catch (err) {
-    $('#draft-msg').textContent = err.message;
-    btn.disabled = false;
-    pbtn.disabled = false;
-  }
+    <div class="preview-body">${a.content_html}</div>`;
 }
 
 // ---------- Articles ----------
@@ -269,21 +227,10 @@ async function loadArticles() {
   $('#article-rows').innerHTML = rows.map(a => `
     <tr>
       <td>${a.id}</td><td>${esc(a.keyword)}</td><td>${scoreBadge(a.seo_score)}</td><td>${scoreBadge(a.geo_score)}</td>
-      <td>${badge(a.status)}${a.wp_link ? ` <a href="${esc(a.wp_link)}" target="_blank" rel="noopener">WP</a>` : ''}</td>
-      <td><button class="btn small" data-open="${a.id}">Buka</button></td>
+      <td>${badge(a.status)}</td>
+      <td></td>
     </tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada artikel</td></tr>';
 }
-
-$('#article-rows').addEventListener('click', async (e) => {
-  const id = e.target.dataset.open;
-  if (!id) return;
-  const a = await api(`/articles/${id}`);
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'generate'));
-  document.querySelectorAll('main .panel').forEach(p => p.classList.add('hidden'));
-  $('#tab-generate').classList.remove('hidden');
-  loadWebsiteOptions();
-  renderPreview(a);
-});
 
 // ---------- Startup ----------
 async function enterApp() {
