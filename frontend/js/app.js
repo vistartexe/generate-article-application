@@ -71,6 +71,29 @@ const loaders = {
     $('#stat-drafts').textContent = d.drafts;
     $('#stat-scheduled').textContent = d.scheduled;
     $('#stat-failed').textContent = d.failed;
+    const jobs = await api('/jobs');
+    const statusLabel = {
+      queued: ['neutral', 'Menunggu'],
+      processing: ['warn', 'Diproses'],
+      published: ['ok', 'Dipublish'],
+      failed: ['bad', 'Gagal'],
+    };
+    $('#job-rows').innerHTML = jobs.map(j => {
+      const [cls, label] = statusLabel[j.status] || ['neutral', j.status];
+      const schedule = j.scheduled_at
+        ? new Date(j.scheduled_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })
+        : '-';
+      const result = j.status === 'published'
+        ? `<a href="/?article=${j.published_article_id}" target="_blank" rel="noopener">Artikel #${j.published_article_id}</a>`
+        : esc(j.error || '-');
+      return `<tr>
+        <td>${esc(j.keyword)}</td>
+        <td>${esc(j.website_name || '-')}</td>
+        <td>${esc(schedule)} WIB</td>
+        <td><span class="badge ${cls}">${label}</span></td>
+        <td>${result}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" class="muted">Belum ada keyword terjadwal</td></tr>';
   },
   websites: loadWebsites,
   generate: loadWebsiteOptions,

@@ -269,6 +269,7 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
 
   for (const job of due) {
     try {
+      await db.run("UPDATE article_jobs SET status='processing', updated_at=NOW() WHERE id=?", [job.id]);
       const dayCountRow = await db.get(
         "SELECT COUNT(*) n FROM article_jobs WHERE website_id=? AND status='published' AND scheduled_at::date=?",
         [job.website_id, job.scheduled_at.toISOString ? job.scheduled_at.toISOString().slice(0,10) : String(job.scheduled_at).slice(0,10)]
@@ -310,6 +311,15 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
 
 router.get('/articles', requireAuth, handle(async (req, res) => {
   const rows = await db.all('SELECT id, keyword, title, seo_score, geo_score, status, wp_link, created_at FROM articles ORDER BY id DESC LIMIT 100');
+  res.json(rows);
+}));
+
+router.get('/jobs', requireAuth, handle(async (req, res) => {
+  const rows = await db.all(`SELECT j.id, j.website_id, w.name AS website_name,
+    j.keyword, j.scheduled_at, j.status, j.published_article_id, j.published_at, j.error, j.created_at
+    FROM article_jobs j
+    LEFT JOIN websites w ON w.id = j.website_id
+    ORDER BY j.scheduled_at ASC`);
   res.json(rows);
 }));
 
