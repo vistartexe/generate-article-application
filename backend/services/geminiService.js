@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
 // Mengembalikan teks JSON hasil Gemini. API key hanya dibaca di backend.
 async function generateArticle({ keyword, audience, location }) {
