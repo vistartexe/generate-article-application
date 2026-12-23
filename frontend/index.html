@@ -36,6 +36,7 @@
           <div class="card stat"><span id="stat-websites">0</span><small>Website</small></div>
           <div class="card stat"><span id="stat-articles">0</span><small>Artikel</small></div>
           <div class="card stat"><span id="stat-drafts">0</span><small>Draft WordPress</small></div>
+          <div class="card stat"><span id="stat-scheduled">0</span><small>Terjadwal</small></div>
           <div class="card stat"><span id="stat-failed">0</span><small>Gagal</small></div>
         </div>
       </section>
@@ -61,14 +62,19 @@
 
       <section id="tab-generate" class="panel hidden">
         <form id="generate-form" class="card form-grid">
-          <h2>Generate Artikel</h2>
-          <label>Keyword utama <input name="keyword" required></label>
-          <label>Audiens <input name="audience" placeholder="Pemilik bisnis lokal"></label>
-          <label>Lokasi <input name="location" value="Indonesia"></label>
+          <h2>Generate & Publish Otomatis</h2>
+          <label>Keyphrase (satu unik per baris)
+            <textarea name="keywords" rows="6" placeholder="satu kata kunci per baris&#10;contoh: jasa seo jakarta&#10;website murah jakarta" required></textarea>
+            <small>Setiap keyphrase hanya boleh dipakai sekali per website.</small>
+          </label>
           <label>Website tujuan
             <select name="website_id" id="generate-website"></select>
           </label>
-          <button type="submit" class="btn primary">Generate</button>
+          <input type="hidden" name="mode" value="scheduled">
+          <input type="hidden" name="audience" value="pemilik bisnis dan pemasar">
+          <input type="hidden" name="location" value="Indonesia">
+          <input type="hidden" name="times" value="">
+          <button type="submit" class="btn primary">Proses Keyword</button>
           <p id="generate-msg" class="muted"></p>
         </form>
         <div id="article-preview" class="card hidden"></div>

@@ -69,6 +69,7 @@ const loaders = {
     $('#stat-websites').textContent = d.websites;
     $('#stat-articles').textContent = d.articles;
     $('#stat-drafts').textContent = d.drafts;
+    $('#stat-scheduled').textContent = d.scheduled;
     $('#stat-failed').textContent = d.failed;
   },
   websites: loadWebsites,
@@ -134,11 +135,25 @@ $('#generate-form').addEventListener('submit', async (e) => {
   const btn = e.target.querySelector('button[type=submit]');
   const f = Object.fromEntries(new FormData(e.target));
   btn.disabled = true;
-  $('#generate-msg').textContent = 'Sedang membuat artikel...';
+  $('#generate-msg').textContent = 'Menjadwalkan keyword...';
   try {
-    const article = await api('/articles/generate', { method: 'POST', body: { ...f, website_id: Number(f.website_id) || null } });
-    $('#generate-msg').textContent = 'Artikel dibuat.';
-    renderPreview(article);
+    const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const r = await api('/articles/generate-bulk', {
+      method: 'POST',
+      body: {
+        keywords: f.keywords,
+        audience: f.audience,
+        location: f.location,
+        website_id: Number(f.website_id) || null,
+        mode: f.mode,
+        date: nowWib,
+        times: ['08:00', '14:00', '20:00'],
+      },
+    });
+    const count = r.jobs?.length || 0;
+    $('#generate-msg').textContent = `${count} keyphrase terjadwalkan otomatis (maks. 3 artikel/hari).`;
+    loadDashboard();
+    loadArticles();
   } catch (err) {
     $('#generate-msg').textContent = err.message;
   } finally {

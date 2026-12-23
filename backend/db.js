@@ -47,6 +47,21 @@ CREATE TABLE IF NOT EXISTS articles (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS article_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  website_id INTEGER REFERENCES websites(id) ON DELETE SET NULL,
+  keyword TEXT NOT NULL,
+  audience TEXT,
+  location TEXT,
+  scheduled_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued',
+  published_article_id INTEGER,
+  published_at TEXT,
+  error TEXT,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `);
 
 module.exports = db;
