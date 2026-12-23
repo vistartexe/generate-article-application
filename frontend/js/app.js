@@ -201,7 +201,7 @@ $('#generate-form').addEventListener('submit', async (e) => {
     if (first?.status === 'published') {
       $('#generate-msg').textContent = `Artikel pertama dipublish. ${restCount ? `${restCount} keyword terjadwal.` : 'Tidak ada keyword lain yang dijadwalkan.'} Maks. 3 artikel/hari.`;
     } else if (first?.status === 'failed') {
-      $('#generate-msg').textContent = `Artikel pertama gagal dipublish: ${esc(first.error || 'Tidak diketahui')}`;
+      $('#generate-msg').textContent = `Artikel pertama gagal: ${esc(first.error || 'Tidak diketahui')}`;
     } else {
       $('#generate-msg').textContent = `${jobs.length} keyword diproses.`;
     }

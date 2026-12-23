@@ -30,7 +30,13 @@ async function generateAndSave({ keyword, audience, location, websiteId }) {
   let siteHost = '';
   try { if (site) siteHost = new URL(site.url).host; } catch {}
 
-  const ai = await generateArticle({ keyword: kw, audience, location, siteUrl: site?.url });
+  let ai;
+  try {
+    ai = await generateArticle({ keyword: kw, audience, location, siteUrl: site?.url });
+  } catch (err) {
+    err.aiGenerationFailure = true;
+    throw err;
+  }
   const article = {
     title: ai.title || kw,
     meta_title: ai.meta_title || '',
@@ -39,7 +45,12 @@ async function generateAndSave({ keyword, audience, location, websiteId }) {
     content_html: ai.content_html || '',
     faq: Array.isArray(ai.faq) ? ai.faq : [],
   };
-  if (!article.content_html) throw Object.assign(new Error('Gemini tidak mengembalikan content_html'), { status: 502 });
+  if (!article.content_html) {
+    const err = new Error('Gemini tidak mengembalikan content_html');
+    err.status = 502;
+    err.aiGenerationFailure = true;
+    throw err;
+  }
 
   const report = checkArticle({ ...article, site_host: siteHost }, kw);
   const faqHtml = article.faq.map(f => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('');
@@ -278,10 +289,7 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
       wp_link: firstWpLink,
     });
   } catch (err) {
-    await db.run(`INSERT INTO article_jobs
-      (website_id, keyword, audience, location, scheduled_at, status, error)
-      VALUES (?, ?, ?, ?, NOW(), 'failed', ?)`,
-      [website_id, firstKeyword, audience || null, location || null, err.message]);
+    // Generate gagal (mis. AI high demand): jangan tinggalkan data artikel/job di Supabase.
     jobs.push({ keyword: firstKeyword, status: 'failed', error: err.message });
   }
 
@@ -289,22 +297,20 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
     const next = await nextAvailableSlot(website_id);
     const iso = next.slot;
 
-    let generatedArticleId = null;
-    let jobStatus = 'queued';
-    let jobError = null;
+    let article;
     try {
-      const article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
-      generatedArticleId = article.id;
+      article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
     } catch (err) {
-      jobStatus = 'failed';
-      jobError = err.message;
+      // Generate gagal (mis. AI high demand): jangan simpan job/artikel gagal ke Supabase.
+      jobs.push({ keyword, scheduled_at: iso, status: 'failed', error: err.message });
+      continue;
     }
 
     const info = await db.run(`INSERT INTO article_jobs
-      (website_id, keyword, audience, location, scheduled_at, status, generated_article_id, error)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [website_id, keyword, audience || null, location || null, iso, jobStatus, generatedArticleId, jobError]);
-    jobs.push({ id: info.lastInsertRowid, keyword, scheduled_at: iso, status: jobStatus, article_id: generatedArticleId });
+      (website_id, keyword, audience, location, scheduled_at, status, generated_article_id)
+      VALUES (?, ?, ?, ?, ?, 'queued', ?)`,
+      [website_id, keyword, audience || null, location || null, iso, article.id]);
+    jobs.push({ id: info.lastInsertRowid, keyword, scheduled_at: iso, status: 'queued', article_id: article.id });
   }
 
   res.status(201).json({ ok: true, jobs });
@@ -351,9 +357,16 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
         [article.id, now.toISOString(), job.id]);
       processed.push({ id: job.id, keyword: job.keyword, published: result.link });
     } catch (err) {
-      await db.run("UPDATE article_jobs SET status='failed', error=?, updated_at=NOW() WHERE id=?",
-        [err.message, job.id]);
-      processed.push({ id: job.id, keyword: job.keyword, failed: err.message });
+      if (err.aiGenerationFailure) {
+        // Generate gagal (mis. AI high demand): hapus job & artikel terkait dari Supabase.
+        if (job.generated_article_id) await deleteArticleAndLinkedJobs(job.generated_article_id);
+        await db.run('DELETE FROM article_jobs WHERE id=?', [job.id]);
+        processed.push({ id: job.id, keyword: job.keyword, failed: err.message, deleted: true });
+      } else {
+        await db.run("UPDATE article_jobs SET status='failed', error=?, updated_at=NOW() WHERE id=?",
+          [err.message, job.id]);
+        processed.push({ id: job.id, keyword: job.keyword, failed: err.message });
+      }
     }
   }
   res.json({ ok: true, processed });
