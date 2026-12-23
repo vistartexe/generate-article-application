@@ -7,17 +7,16 @@ const db = require('./db');
 const apiRouter = require('./routes/api');
 
 const PORT = Number(process.env.PORT) || 3000;
-function seedAdmin() {
+async function seedAdmin() {
   const email = process.env.ADMIN_EMAIL;
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password) {
     console.warn('ADMIN_EMAIL / ADMIN_PASSWORD belum diset di .env; login admin tidak dibuat.');
     return;
   }
-  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const exists = await db.get('SELECT id FROM users WHERE email = ?', [email]);
   if (!exists) {
-    db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)')
-      .run(email, bcrypt.hashSync(password, 12));
+    await db.run('INSERT INTO users (email, password_hash) VALUES (?, ?)', [email, bcrypt.hashSync(password, 12)]);
     console.log(`Admin dibuat: ${email}`);
   }
 }
@@ -31,16 +30,21 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
-seedAdmin();
+async function start() {
+  await seedAdmin();
+  app.use('/api', apiRouter);
+  app.use(express.static(path.join(__dirname, '..', 'frontend')));
+  app.use((req, res) => res.status(404).json({ error: 'Tidak ditemukan' }));
 
-app.use('/api', apiRouter);
-app.use(express.static(path.join(__dirname, '..', 'frontend')));
-app.use((req, res) => res.status(404).json({ error: 'Tidak ditemukan' }));
-
-if (require.main === module) {
-  app.listen(PORT, '127.0.0.1', () => {
-    console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
-  });
+  if (require.main === module) {
+    app.listen(PORT, '127.0.0.1', () => {
+      console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
+    });
+  }
 }
 
+start().catch(err => {
+  console.error('Gagal memulai server:', err);
+  process.exit(1);
+});
 module.exports = app;
