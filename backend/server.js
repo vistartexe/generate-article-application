@@ -30,21 +30,15 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
-async function start() {
-  await seedAdmin();
-  app.use('/api', apiRouter);
-  app.use(express.static(path.join(__dirname, '..', 'frontend')));
-  app.use((req, res) => res.status(404).json({ error: 'Tidak ditemukan' }));
+app.use('/api', apiRouter);
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
+app.use((req, res) => res.status(404).json({ error: 'Tidak ditemukan' }));
 
-  if (require.main === module) {
-    app.listen(PORT, '127.0.0.1', () => {
-      console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
-    });
-  }
+seedAdmin().catch(err => console.error('Gagal seed admin:', err));
+
+if (require.main === module) {
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(`SEO & GEO Studio berjalan di http://localhost:${PORT}`);
+  });
 }
-
-start().catch(err => {
-  console.error('Gagal memulai server:', err);
-  process.exit(1);
-});
 module.exports = app;
