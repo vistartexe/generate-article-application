@@ -63,14 +63,15 @@ async function testConnection(site) {
   return { ok: true, status: me.status, user: me.data.name || me.data.slug };
 }
 
-async function createDraft(site, article) {
+// status: 'draft' (default) atau 'publish' untuk langsung tayang.
+async function createDraft(site, article, status = 'draft') {
   const res = await wpFetch(site, 'wp/v2/posts', {
     method: 'POST',
     body: JSON.stringify({
       title: article.title,
       content: article.content_html,
       slug: article.slug,
-      status: 'draft',
+      status,
       excerpt: article.meta_description || '',
     }),
   });

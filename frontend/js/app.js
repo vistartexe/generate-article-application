@@ -27,7 +27,7 @@ function showView(loggedIn) {
 }
 
 function badge(status) {
-  const map = { draft_wp: ['ok', 'Draft WP'], failed: ['bad', 'Gagal'], generated: ['neutral', 'Generated'] };
+  const map = { draft_wp: ['ok', 'Draft WP'], published: ['ok', 'Published'], failed: ['bad', 'Gagal'], generated: ['neutral', 'Generated'] };
   const [cls, label] = map[status] || ['neutral', status];
   return `<span class="badge ${cls}">${label}</span>`;
 }
@@ -160,24 +160,30 @@ function renderPreview(a) {
     <details><summary>Cek SEO/GEO</summary><ul class="checks">${checks}</ul></details>
     <div class="preview-body">${a.content_html}</div>
     <p style="margin-top:12px">
-      <button class="btn primary" id="draft-btn">Simpan sebagai Draft WordPress</button>
+      <button class="btn" id="draft-btn">Simpan sebagai Draft WordPress</button>
+      <button class="btn primary" id="publish-btn">Publish ke WordPress</button>
       <span id="draft-msg" class="muted"></span>
     </p>`;
-  $('#draft-btn').addEventListener('click', () => sendDraft(a.id));
+  $('#draft-btn').addEventListener('click', () => sendDraft(a.id, false));
+  $('#publish-btn').addEventListener('click', () => sendDraft(a.id, true));
 }
 
-async function sendDraft(id) {
+async function sendDraft(id, publish) {
+  if (publish && !confirm('Artikel ini akan langsung tayang (publish) di WordPress. Lanjutkan?')) return;
   const btn = $('#draft-btn');
+  const pbtn = $('#publish-btn');
   btn.disabled = true;
-  $('#draft-msg').textContent = 'Mengirim ke WordPress...';
+  pbtn.disabled = true;
+  $('#draft-msg').textContent = publish ? 'Mempublish ke WordPress...' : 'Mengirim ke WordPress...';
   const sel = $('#generate-website').value;
   try {
-    const a = await api(`/articles/${id}/draft`, { method: 'POST', body: { website_id: Number(sel) || null } });
+    const a = await api(`/articles/${id}/draft`, { method: 'POST', body: { website_id: Number(sel) || null, publish } });
     $('#draft-msg').innerHTML = `Draft dibuat (ID ${a.wp_post_id}). <a href="${esc(a.wp_link)}" target="_blank" rel="noopener">Buka</a>`;
     renderPreview(a);
   } catch (err) {
     $('#draft-msg').textContent = err.message;
     btn.disabled = false;
+    pbtn.disabled = false;
   }
 }
 

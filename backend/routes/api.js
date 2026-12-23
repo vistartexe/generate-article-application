@@ -155,14 +155,17 @@ router.post('/articles/:id/draft', requireAuth, handle(async (req, res) => {
   const site = websiteId ? db.prepare('SELECT * FROM websites WHERE id = ?').get(websiteId) : null;
   if (!site) return res.status(400).json({ error: 'Pilih website WordPress dulu' });
 
-  const result = await createDraft(site, row);
+  const publish = req.body?.publish === true;
+  const wpStatus = publish ? 'publish' : 'draft';
+  const result = await createDraft(site, row, wpStatus);
   if (!result.ok) {
     db.prepare("UPDATE articles SET status='failed', error=?, updated_at=datetime('now') WHERE id=?")
       .run(result.message, row.id);
     return res.status(result.status || 502).json({ error: result.message });
   }
-  db.prepare(`UPDATE articles SET status='draft_wp', wp_post_id=?, wp_link=?, error=NULL, website_id=?,
-    updated_at=datetime('now') WHERE id=?`).run(result.id, result.link, site.id, row.id);
+  const newStatus = publish ? 'published' : 'draft_wp';
+  db.prepare(`UPDATE articles SET status=?, wp_post_id=?, wp_link=?, error=NULL, website_id=?,
+    updated_at=datetime('now') WHERE id=?`).run(newStatus, result.id, result.link, site.id, row.id);
   res.json(getArticle(row.id));
 }));
 
