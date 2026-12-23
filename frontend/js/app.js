@@ -27,7 +27,7 @@ function showView(loggedIn) {
 }
 
 function badge(status) {
-  const map = { draft_wp: ['ok', 'Draft WP'], published: ['ok', 'Published'], failed: ['bad', 'Gagal'], generated: ['neutral', 'Generated'] };
+  const map = { draft_wp: ['ok', 'Draf'], published: ['ok', 'Terpublish'], failed: ['bad', 'Gagal'], generated: ['neutral', 'Menunggu'] };
   const [cls, label] = map[status] || ['neutral', status];
   return `<span class="badge ${cls}">${label}</span>`;
 }
@@ -99,7 +99,7 @@ const loaders = {
     const statusLabel = {
       queued: ['neutral', 'Menunggu'],
       processing: ['warn', 'Diproses'],
-      published: ['ok', 'Dipublish'],
+      published: ['ok', 'Terpublish'],
       failed: ['bad', 'Gagal'],
     };
     $('#job-rows').innerHTML = jobs.map(j => {
@@ -109,8 +109,7 @@ const loaders = {
         : '-';
       const previewId = j.generated_article_id || j.published_article_id;
       const result = previewId
-        ? `<button class="btn small" data-view-article="${previewId}">Lihat artikel</button>
-           ${j.article_wp_link ? `<a class="btn small" href="${esc(j.article_wp_link)}" target="_blank" rel="noopener">Buka WP</a>` : ''}`
+        ? `<button class="btn small" data-view-article="${previewId}">Lihat artikel</button>`
         : esc(j.error || '-');
       return `<tr>
         <td>${esc(j.keyword)}</td>

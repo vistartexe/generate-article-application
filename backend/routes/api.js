@@ -325,7 +325,7 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
 
 router.get('/articles', requireAuth, handle(async (req, res) => {
   await syncMissingWordPressArticles();
-  const rows = await db.all('SELECT id, keyword, title, seo_score, geo_score, status, wp_link, created_at FROM articles ORDER BY id DESC LIMIT 100');
+  const rows = await db.all('SELECT id, keyword, title, seo_score, geo_score, status, wp_link, created_at FROM articles ORDER BY id ASC LIMIT 100');
   res.json(rows);
 }));
 
@@ -339,7 +339,7 @@ router.get('/jobs', requireAuth, handle(async (req, res) => {
     FROM article_jobs j
     LEFT JOIN websites w ON w.id = j.website_id
     LEFT JOIN articles a ON a.id = COALESCE(j.generated_article_id, j.published_article_id)
-    ORDER BY j.scheduled_at ASC`);
+    ORDER BY j.id ASC`);
   res.json(rows);
 }));
 
