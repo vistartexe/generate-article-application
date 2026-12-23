@@ -284,8 +284,12 @@ router.get('/articles', requireAuth, handle(async (req, res) => {
 router.get('/jobs', requireAuth, handle(async (req, res) => {
   const rows = await db.all(`SELECT j.id, j.website_id, w.name AS website_name,
     j.keyword, j.scheduled_at, j.status, j.published_article_id, j.published_at, j.error, j.created_at
+    ,a.title AS article_title, a.meta_description AS article_meta_description,
+    a.seo_score AS article_seo_score, a.geo_score AS article_geo_score,
+    a.status AS article_status, a.wp_link AS article_wp_link
     FROM article_jobs j
     LEFT JOIN websites w ON w.id = j.website_id
+    LEFT JOIN articles a ON a.id = j.published_article_id
     ORDER BY j.scheduled_at ASC`);
   res.json(rows);
 }));

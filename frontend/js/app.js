@@ -54,6 +54,27 @@ $('#logout-btn').addEventListener('click', async () => {
   showView(false);
 });
 
+document.addEventListener('click', async (e) => {
+  const articleId = e.target.dataset?.viewArticle;
+  if (!articleId) return;
+  try {
+    const article = await api(`/articles/${articleId}`);
+    const box = $('#dashboard-article-preview');
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <h2>${esc(article.title)}</h2>
+      <p class="muted">Keyword: ${esc(article.keyword)} · SEO ${scoreBadge(article.seo_score)} · GEO ${scoreBadge(article.geo_score)} · ${badge(article.status)}</p>
+      <p><strong>Meta title:</strong> ${esc(article.meta_title)} (${(article.meta_title || '').length}/60)<br>
+      <strong>Meta description:</strong> ${esc(article.meta_description)} (${(article.meta_description || '').length}/155)<br>
+      <strong>Slug:</strong> ${esc(article.slug)}</p>
+      <div class="preview-body">${article.content_html}</div>
+      ${article.wp_link ? `<p><a class="btn primary" href="${esc(article.wp_link)}" target="_blank" rel="noopener">Buka di WordPress</a></p>` : ''}`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
 // ---------- Tabs ----------
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
@@ -84,7 +105,8 @@ const loaders = {
         ? new Date(j.scheduled_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })
         : '-';
       const result = j.status === 'published'
-        ? `<a href="/?article=${j.published_article_id}" target="_blank" rel="noopener">Artikel #${j.published_article_id}</a>`
+        ? `<button class="btn small" data-view-article="${j.published_article_id}">Lihat artikel</button>
+           ${j.article_wp_link ? `<a class="btn small" href="${esc(j.article_wp_link)}" target="_blank" rel="noopener">Buka WP</a>` : ''}`
         : esc(j.error || '-');
       return `<tr>
         <td>${esc(j.keyword)}</td>
