@@ -265,7 +265,8 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
 }));
 
 router.post('/cron/process-scheduled', handle(async (req, res) => {
-  if (process.env.CRON_SECRET) {
+  const loggedIn = Boolean(readUserId(req));
+  if (process.env.CRON_SECRET && !loggedIn) {
     const auth = req.get('authorization') || '';
     if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
       return res.status(401).json({ error: 'CRON_SECRET tidak cocok' });

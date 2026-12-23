@@ -86,6 +86,11 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
 
 const loaders = {
   dashboard: async () => {
+    try {
+      await api('/cron/process-scheduled', { method: 'POST', body: {} });
+    } catch (err) {
+      if (err.status !== 401) console.warn(err.message);
+    }
     const d = await api('/dashboard');
     $('#stat-websites').textContent = d.websites;
     $('#stat-articles').textContent = d.articles;
@@ -236,6 +241,12 @@ async function loadArticles() {
 async function enterApp() {
   showView(true);
   document.querySelector('.tab[data-tab="dashboard"]').click();
+  if (!window.__schedulePolling) {
+    window.__schedulePolling = setInterval(() => {
+      if (!document.querySelector('.tab[data-tab="dashboard"]').classList.contains('active')) return;
+      loaders.dashboard().catch(() => {});
+    }, 60 * 1000);
+  }
 }
 
 (async function init() {
