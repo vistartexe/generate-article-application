@@ -2,3 +2,4 @@
 .env
 data/
 supabase/.temp/
+.vercel
