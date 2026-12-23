@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { generateArticle } = require('../services/geminiService');
-const { testConnection, createDraft } = require('../services/wordpressService');
+const { testConnection, createDraft, syncYoast } = require('../services/wordpressService');
 const { checkArticle } = require('../services/seoGeoEngine');
 const { createAuthCookie, clearAuthCookie, readUserId } = require('../authCookie');
 
@@ -170,6 +170,20 @@ router.post('/articles/:id/draft', requireAuth, handle(async (req, res) => {
   db.prepare(`UPDATE articles SET status=?, wp_post_id=?, wp_link=?, error=NULL, website_id=?,
     updated_at=datetime('now') WHERE id=?`).run(newStatus, result.id, result.link, site.id, row.id);
   res.json(getArticle(row.id));
+}));
+
+router.post('/articles/:id/sync-yoast', requireAuth, handle(async (req, res) => {
+  const row = getArticle(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Artikel tidak ditemukan' });
+  const websiteId = row.website_id;
+  const site = websiteId ? db.prepare('SELECT * FROM websites WHERE id = ?').get(websiteId) : null;
+  if (!site) return res.status(400).json({ error: 'Website WordPress artikel ini tidak ditemukan' });
+
+  const result = await syncYoast(site, row);
+  if (!result.ok) {
+    return res.status(result.status || 502).json({ error: result.message });
+  }
+  res.json({ ok: true, id: result.id, link: result.link });
 }));
 
 function getArticle(id) {

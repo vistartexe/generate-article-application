@@ -162,10 +162,26 @@ function renderPreview(a) {
     <p style="margin-top:12px">
       <button class="btn" id="draft-btn">Simpan sebagai Draft WordPress</button>
       <button class="btn primary" id="publish-btn">Publish ke WordPress</button>
+      ${a.wp_post_id ? '<button class="btn" id="yoast-btn">Sinkronkan Meta Yoast</button>' : ''}
       <span id="draft-msg" class="muted"></span>
     </p>`;
   $('#draft-btn').addEventListener('click', () => sendDraft(a.id, false));
   $('#publish-btn').addEventListener('click', () => sendDraft(a.id, true));
+  if (a.wp_post_id) $('#yoast-btn').addEventListener('click', () => syncYoast(a.id));
+}
+
+async function syncYoast(id) {
+  const btn = $('#yoast-btn');
+  btn.disabled = true;
+  $('#draft-msg').textContent = 'Sinkronkan meta Yoast...';
+  try {
+    await api(`/articles/${id}/sync-yoast`, { method: 'POST', body: {} });
+    $('#draft-msg').textContent = 'Meta Yoast sudah disinkronkan. Muat ulang/refresh editor WordPress.';
+  } catch (err) {
+    $('#draft-msg').textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function sendDraft(id, publish) {

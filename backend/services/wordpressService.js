@@ -108,6 +108,26 @@ async function createDraft(site, article, status = 'draft') {
   return { ok: true, id: res.data.id, link: res.data.link };
 }
 
+async function syncYoast(site, article) {
+  if (!article.wp_post_id) {
+    return { ok: false, status: 400, message: 'Artikel belum dibuat sebagai draft atau publish di WordPress.' };
+  }
+  const res = await wpFetch(site, `wp/v2/posts/${article.wp_post_id}`, {
+    method: 'POST',
+    body: JSON.stringify({
+      meta: {
+        _yoast_wpseo_focuskw: article.keyword || '',
+        _yoast_wpseo_metadesc: article.meta_description || '',
+        _yoast_wpseo_title: article.meta_title || article.title || '',
+      },
+    }),
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status, message: describeError(res) };
+  }
+  return { ok: true, id: res.data.id, link: res.data.link };
+}
+
 function describeError(res) {
   const detail = res.data && typeof res.data === 'object' ? res.data.message || res.data.code : '';
   if (res.status === 401) return `Autentikasi gagal (401). Periksa username dan Application Password. ${detail}`.trim();
@@ -116,4 +136,4 @@ function describeError(res) {
   return `WordPress HTTP ${res.status}. ${detail}`.trim();
 }
 
-module.exports = { testConnection, createDraft, authHeader, normalizeBase };
+module.exports = { testConnection, createDraft, syncYoast, authHeader, normalizeBase };
