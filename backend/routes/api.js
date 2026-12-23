@@ -78,6 +78,7 @@ async function generateAndSave({ keyword, audience, location, websiteId, contact
   };
   const customMeta = buildMetaDescription({ keyword: kw, contactName, contactPhone }, 150);
   if (customMeta) article.meta_description = customMeta;
+  article.meta_description = String(article.meta_description || '').slice(0, 150).trim();
   if (!article.content_html) {
     const err = new Error('Gemini tidak mengembalikan content_html');
     err.status = 502;
@@ -378,7 +379,7 @@ router.put('/articles/:id', requireAuth, handle(async (req, res) => {
   const next = {
     title: b.title ?? row.title,
     meta_title: b.meta_title ?? row.meta_title,
-    meta_description: b.meta_description ?? row.meta_description,
+    meta_description: (b.meta_description ?? row.meta_description ?? '').toString().slice(0, 150).trim(),
     slug: b.slug ?? row.slug,
     content_html: b.content_html ?? row.content_html,
     faq: [],
