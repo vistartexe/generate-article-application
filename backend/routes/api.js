@@ -24,6 +24,19 @@ function handle(fn) {
   };
 }
 
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function validateGeneratedArticle(article) {
+  if (!article?.title || !article?.slug || !article?.content_html) {
+    throw new Error('Artikel belum siap: title, slug, atau content_html kosong');
+  }
+  if (String(article.content_html).replace(/<[^>]+>/g, '').trim().length < 300) {
+    throw new Error('Artikel belum siap: konten terlalu pendek');
+  }
+}
+
 async function generateAndSave({ keyword, audience, location, websiteId }) {
   const kw = String(keyword).trim();
   const site = websiteId ? await db.get('SELECT * FROM websites WHERE id = ?', [websiteId]) : null;
@@ -234,6 +247,7 @@ router.post('/articles/generate-bulk', requireAuth, handle(async (req, res) => {
     let article;
     try {
       article = await generateAndSave({ keyword, audience, location, websiteId: website_id });
+      validateGeneratedArticle(article);
     } catch (err) {
       // Generate gagal (mis. AI high demand): jangan simpan job/artikel gagal ke Supabase.
       jobs.push({ keyword, scheduled_at: iso, status: 'failed', error: err.message });
@@ -280,8 +294,10 @@ router.post('/cron/process-scheduled', handle(async (req, res) => {
         });
         await db.run("UPDATE article_jobs SET generated_article_id=? WHERE id=?", [article.id, job.id]);
       }
+      validateGeneratedArticle(article);
       const site = await db.get('SELECT * FROM websites WHERE id = ?', [job.website_id]);
       if (!site) throw new Error('Website tujuan tidak ditemukan');
+      await wait(10 * 1000);
       const result = await createDraft(site, article, 'publish');
       if (!result.ok) throw new Error(result.message);
 
