@@ -93,7 +93,10 @@ router.post('/articles/generate', requireAuth, handle(async (req, res) => {
     return res.status(400).json({ error: 'Keyword wajib diisi' });
   }
   const kw = String(keyword).trim();
-  const ai = await generateArticle({ keyword: kw, audience, location });
+  const site = website_id ? db.prepare('SELECT * FROM websites WHERE id = ?').get(website_id) : null;
+  let siteHost = '';
+  try { if (site) siteHost = new URL(site.url).host; } catch { /* URL tidak valid */ }
+  const ai = await generateArticle({ keyword: kw, audience, location, siteUrl: site?.url });
   const article = {
     title: ai.title || kw,
     meta_title: ai.meta_title || '',
@@ -105,7 +108,7 @@ router.post('/articles/generate', requireAuth, handle(async (req, res) => {
   if (!article.content_html) {
     return res.status(502).json({ error: 'Gemini tidak mengembalikan content_html' });
   }
-  const report = checkArticle(article, kw);
+  const report = checkArticle({ ...article, site_host: siteHost }, kw);
   const faqHtml = article.faq.map(f => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('');
   article.content_html += faqHtml ? `\n<h2>FAQ</h2>\n${faqHtml}` : '';
 

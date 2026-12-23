@@ -1,7 +1,7 @@
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
 // Mengembalikan teks JSON hasil Gemini. API key hanya dibaca di backend.
-async function generateArticle({ keyword, audience, location }) {
+async function generateArticle({ keyword, audience, location, siteUrl }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     const err = new Error('GEMINI_API_KEY belum diisi di file .env');
@@ -12,10 +12,16 @@ async function generateArticle({ keyword, audience, location }) {
   const prompt = `Tulis artikel SEO dan GEO dalam Bahasa Indonesia untuk keyword utama: "${keyword}".
 Audiens: ${audience || 'pemilik bisnis dan pemasar'}. Lokasi: ${location || 'Indonesia'}.
 Aturan:
-- Jangan mengarang statistik, angka, atau sumber. Jika tidak yakin, tulis tanpa angka.
+- Panjang artikel utama minimal 700 kata (di luar FAQ).
+- Keyword fokus "${keyword}" wajib ada di: title, awal meta_title (maks 60 karakter), meta_description, slug (huruf kecil, pisahkan dengan tanda hubung), kalimat pertama paragraf pertama, dan minimal satu heading <h2>.
+- Kepadatan keyword wajar (sekitar 0.5-2%). Jangan menjejalkan keyword.
+- meta_description 120-155 karakter.
 - Jawaban langsung (answer-first) di paragraf pembuka.
+- Minimal 2 link internal ke domain website ${siteUrl || '(domain website)'} (beranda atau halaman umum di domain yang sama). Jangan membuat URL artikel yang spesifik jika tidak yakin.
+- Minimal 2 link keluar ke sumber resmi atau terpercaya (misalnya beranda lembaga pemerintah atau organisasi terkait). Hanya tulis domain beranda, jangan mengarang URL halaman dalam.
 - Gunakan heading H2/H3 yang jelas dan FAQ 3 pertanyaan.
-- Meta title maksimal 60 karakter, meta description maksimal 155 karakter.
+- Jangan menyertakan tag <h1> atau teks placeholder.
+- Jangan mengarang statistik, angka, atau sumber. Jika tidak yakin, tulis tanpa angka.
 Kembalikan HANYA JSON valid dengan kunci:
 {"title":"","meta_title":"","meta_description":"","slug":"","content_html":"","faq":[{"q":"","a":""}]}`;
 
