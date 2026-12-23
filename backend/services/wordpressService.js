@@ -26,9 +26,13 @@ async function wpFetch(site, endpoint, options = {}) {
     ...(options.headers || {}),
   };
 
+  const [route, query = ''] = endpoint.split('?');
+  const restParams = new URLSearchParams(query);
+  restParams.set('rest_route', `/${route}`);
+
   const urls = [
-    `${base}/wp-json/${endpoint}`,
-    `${base}/?rest_route=/${endpoint}`,
+    `${base}/wp-json/${route}${query ? `?${query}` : ''}`,
+    `${base}/?${restParams.toString()}`,
   ];
 
   for (const url of urls) {
