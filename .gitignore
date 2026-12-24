@@ -3,3 +3,5 @@
 data/
 supabase/.temp/
 .vercel
+
+env

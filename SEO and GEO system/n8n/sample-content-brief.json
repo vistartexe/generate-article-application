@@ -1,0 +1,23 @@
+{
+  "topic": "Cara memilih layanan SEO untuk bisnis lokal",
+  "keyword": "layanan SEO bisnis lokal",
+  "intent": "informasional",
+  "audience": "Pemilik usaha lokal yang baru mengenal SEO",
+  "brand": "Brand Anda",
+  "objective": "Memahami pilihan layanan SEO dan mengevaluasi provider",
+  "direct_answer": "Pilih layanan SEO yang menerapkan audit transparan, strategi berbasis data, laporan berkala, dan review berkala.",
+  "required_headings": [
+    "Apa yang Harus Diperhatikan",
+    "Pertanyaan Sebelum Memilih Provider",
+    "Risiko yang Perlu Dihindari"
+  ],
+  "faq_count": 5,
+  "target_length": "1200-1500 kata",
+  "allowed_sources": [],
+  "forbidden": [
+    "klaim hasil pasti",
+    "angka atau studi tanpa sumber",
+    "clickbait",
+    "penyebutan kompetitor negatif"
+  ]
+}

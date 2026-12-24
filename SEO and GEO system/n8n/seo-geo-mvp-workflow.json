@@ -1,0 +1,168 @@
+{
+  "name": "SEO GEO Content MVP",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6e8dfc8d-0bb9-4f36-a1f5-5e14eb5d15d1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-820, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "topic",
+              "name": "topic",
+              "value": "Cara memilih layanan SEO untuk bisnis lokal",
+              "type": "string"
+            },
+            {
+              "id": "keyword",
+              "name": "keyword",
+              "value": "layanan SEO bisnis lokal",
+              "type": "string"
+            },
+            {
+              "id": "intent",
+              "name": "intent",
+              "value": "informasional",
+              "type": "string"
+            },
+            {
+              "id": "audience",
+              "name": "audience",
+              "value": "Pemilik usaha lokal yang baru mengenal SEO",
+              "type": "string"
+            },
+            {
+              "id": "brand",
+              "name": "brand",
+              "value": "Brand Anda",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f69f2f67-cdce-4e82-8f04-6386f3ee5f35",
+      "name": "Sample Content Brief",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.3, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'Anda adalah content strategist SEO dan GEO berbahasa Indonesia. Jangan mengarang fakta atau sumber. Gunakan data hanya jika tersedia dalam brief. Kembalikan JSON valid.' }, { role: 'user', content: `Buat konten berdasarkan brief berikut:\nTopik: ${$json.topic}\nKeyword utama: ${$json.keyword}\nIntent pencarian: ${$json.intent}\nPembaca: ${$json.audience}\nBrand: ${$json.brand}\n\nGunakan format:\n{\n  \"title\": \"judul\",\n  \"meta_title\": \"maksimal 60 karakter\",\n  \"meta_description\": \"maksimal 155 karakter\",\n  \"slug\": \"slug-url\",\n  \"direct_answer\": \"jawaban langsung 2-4 kalimat\",\n  \"article_markdown\": \"artikel lengkap dengan heading H2/H3\",\n  \"faq\": [{\"question\":\"...\",\"answer\":\"...\"}],\n  \"social_posts\": [\"caption 1\", \"caption 2\", \"caption 3\", \"caption 4\", \"caption 5\"],\n  \"thread\": [\"tweet/post 1\", \"tweet/post 2\", \"tweet/post 3\"],\n  \"source_placeholders\": [\"daftar sumber yang perlu diverifikasi\"]\n}` } ] }) }}",
+        "options": {}
+      },
+      "id": "0d46d7e5-a8aa-4696-9fd7-4abcc34c94e7",
+      "name": "Generate Article and Social Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-360, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_N8N_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const choice = $json.choices?.[0];\nif (!choice?.message?.content) {\n  throw new Error('OpenAI response tidak memiliki message content');\n}\n\nlet content;\ntry {\n  content = JSON.parse(choice.message.content);\n} catch (error) {\n  throw new Error('AI tidak mengembalikan JSON valid: ' + error.message);\n}\n\nconst required = ['title', 'meta_title', 'meta_description', 'slug', 'direct_answer', 'article_markdown', 'faq', 'social_posts', 'thread'];\nfor (const key of required) {\n  if (!(key in content)) throw new Error(`Field AI tidak ditemukan: ${key}`);\n}\n\nconst escapeHtml = value => String(value)\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;');\n\nconst markdownToHtml = markdown => String(markdown).split(/\\n{2,}/).map(block => {\n  const text = block.trim();\n  if (!text) return '';\n  if (text.startsWith('### ')) return `<h3>${escapeHtml(text.slice(4))}</h3>`;\n  if (text.startsWith('## ')) return `<h2>${escapeHtml(text.slice(3))}</h2>`;\n  if (text.startsWith('# ')) return `<h1>${escapeHtml(text.slice(2))}</h1>`;\n  return `<p>${escapeHtml(text).replace(/\\n/g, '<br>')}</p>`;\n}).join('\\n');\n\nconst brief = $('Sample Content Brief').first().json;\nconst faqHtml = (content.faq || []).map(item =>\n  `<h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p>`\n).join('\\n');\n\nreturn [{\n  json: {\n    ...brief,\n    ...content,\n    meta_title: String(content.meta_title).slice(0, 60),\n    meta_description: String(content.meta_description).slice(0, 155),\n    article_html: markdownToHtml(content.article_markdown),\n    faq_html: faqHtml,\n    status: 'draft_for_human_review',\n    generated_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "0cd9ce5e-8f8a-44c7-8f9e-fb2c8f7421a9",
+      "name": "Validate AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-120, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WORDPRESS_URL }}/wp-json/wp/v2/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.title, slug: $json.slug, status: 'draft', content: `<p><strong>Jawaban langsung:</strong> ${$json.direct_answer.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;')}</p>\\n` + $json.article_html + `\\n<h2>FAQ</h2>\\n${$json.faq_html}`, meta: { seo_title: $json.meta_title, seo_description: $json.meta_description } }) }}",
+        "options": {}
+      },
+      "id": "c6e1ff0e-4fb9-4d32-bb13-58d0db0a9c73",
+      "name": "Create WordPress Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [120, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_WORDPRESS_CREDENTIAL_ID",
+          "name": "WordPress Application Password"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $('Validate AI JSON').first().json;\nconst wp = $json;\n\nreturn [{\n  json: {\n    review_status: 'pending_human_review',\n    wordpress_post_id: wp.id,\n    wordpress_edit_url: wp.link ? `${wp.link.replace(/\\/[^/]*$/, '')}/wp-admin/post.php?post=${wp.id}&action=edit` : null,\n    title: source.title,\n    meta_title: source.meta_title,\n    meta_description: source.meta_description,\n    faq: source.faq,\n    social_posts: source.social_posts,\n    thread: source.thread,\n    source_placeholders: source.source_placeholders || [],\n    warning: 'JANGAN TERBITKAN SEBELUM FACT-CHECK DAN REVIEW MANUSIA'\n  }\n}];"
+      },
+      "id": "8be6a0ab-a7ec-4684-b85c-a006cc9308c2",
+      "name": "Prepare Human Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [360, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{"node": "Sample Content Brief", "type": "main", "index": 0}]]
+    },
+    "Sample Content Brief": {
+      "main": [[{"node": "Generate Article and Social Content", "type": "main", "index": 0}]]
+    },
+    "Generate Article and Social Content": {
+      "main": [[{"node": "Validate AI JSON", "type": "main", "index": 0}]]
+    },
+    "Validate AI JSON": {
+      "main": [[{"node": "Create WordPress Draft", "type": "main", "index": 0}]]
+    },
+    "Create WordPress Draft": {
+      "main": [[{"node": "Prepare Human Review", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6cdb818d-7b68-4b6e-aef8-4a7dc8ab29c5",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
