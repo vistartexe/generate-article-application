@@ -37,6 +37,20 @@ function scoreBadge(v) {
   return `<span class="badge ${cls}">${v ?? '-'}</span>`;
 }
 
+function tableSkeleton(columns, rows = 5) {
+  return Array.from({ length: rows }, () => `
+    <tr class="skeleton-row">
+      ${Array.from({ length: columns }, () => '<td><span class="skeleton-line"></span></td>').join('')}
+    </tr>`).join('');
+}
+
+function kpiSkeleton() {
+  ['stat-websites', 'stat-articles', 'stat-scheduled'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<span class="skeleton-number"></span>';
+  });
+}
+
 // ---------- Auth ----------
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -111,11 +125,17 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
 $('#refresh-dashboard').addEventListener('click', async () => {
   const button = $('#refresh-dashboard');
   button.disabled = true;
-  try { await loaders.dashboard(); } finally { button.disabled = false; }
+  button.classList.add('is-loading');
+  try { await loaders.dashboard(); } finally {
+    button.disabled = false;
+    button.classList.remove('is-loading');
+  }
 });
 
 const loaders = {
   dashboard: async () => {
+    kpiSkeleton();
+    $('#job-rows').innerHTML = tableSkeleton(5, 5);
     try {
       await api('/cron/process-scheduled', { method: 'POST', body: {} });
     } catch (err) {
@@ -171,6 +191,7 @@ document.querySelectorAll('.filter-btn').forEach(button => {
 
 // ---------- Websites ----------
 async function loadWebsites() {
+  $('#website-rows').innerHTML = tableSkeleton(5, 4);
   const rows = await api('/websites');
   $('#website-rows').innerHTML = rows.map(w => `
     <tr>
@@ -271,6 +292,7 @@ function renderPreview(a) {
 
 // ---------- Articles ----------
 async function loadArticles() {
+  $('#article-rows').innerHTML = tableSkeleton(6, 5);
   const rows = await api('/articles');
   $('#article-rows').innerHTML = rows.map(a => `
     <tr>

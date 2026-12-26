@@ -166,6 +166,15 @@ button { cursor: pointer; }
   color: var(--ink);
 }
 .icon-button:hover { background: var(--line-soft); }
+.icon-button.is-loading {
+  pointer-events: none;
+  opacity: .65;
+  animation: refresh-spin 700ms linear infinite;
+}
+
+@keyframes refresh-spin {
+  to { transform: rotate(360deg); }
+}
 .account-avatar { border: 0; background: var(--accent-soft); color: #8a4430; font-weight: 700; }
 
 main {
@@ -277,6 +286,25 @@ tbody tr { transition: background 140ms ease; }
 tbody tr:hover { background: #fafaf8; }
 tbody tr:last-child td { border-bottom: 0; }
 .empty-row { height: 100px; text-align: center; color: var(--muted); }
+
+.skeleton-line,
+.skeleton-number {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e6e8f1 25%, #f3f4f8 50%, #e6e8f1 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+.skeleton-line { width: 78%; height: 12px; }
+.skeleton-row td:nth-child(2n) .skeleton-line { width: 58%; }
+.skeleton-row td:last-child .skeleton-line { width: 46%; }
+.skeleton-number { width: 48px; height: 26px; margin: 0 auto 2px; }
+.job-filter .filter-btn { border-radius: 999px; }
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 
 .badge {
   display: inline-flex;
