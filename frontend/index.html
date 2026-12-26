@@ -20,7 +20,7 @@
 
   <section id="app-view" class="hidden">
     <header class="topbar">
-      <strong>SEO &amp; GEO Studio</strong>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>SEO &amp; GEO Studio</strong></div>
       <button id="logout-btn" class="btn ghost">Keluar</button>
     </header>
     <nav class="tabs">
@@ -32,6 +32,10 @@
 
     <main>
       <section id="tab-dashboard" class="panel">
+        <div class="page-head">
+          <h1>Dashboard</h1>
+          <p class="muted">Ringkasan website, artikel terpublish, dan antrean keyword.</p>
+        </div>
         <div class="stats">
           <div class="card stat"><span id="stat-websites">0</span><small>Website</small></div>
           <div class="card stat"><span id="stat-articles">0</span><small>Terpublish</small></div>
@@ -48,6 +52,10 @@
       </section>
 
       <section id="tab-websites" class="panel hidden">
+        <div class="page-head">
+          <h1>Website</h1>
+          <p class="muted">Website WordPress tujuan publish. Gunakan Application Password, bukan password login.</p>
+        </div>
         <form id="website-form" class="card form-grid">
           <h2>Tambah Website WordPress</h2>
           <label>Nama <input name="name" required></label>
@@ -67,6 +75,10 @@
       </section>
 
       <section id="tab-generate" class="panel hidden">
+        <div class="page-head">
+          <h1>Generate Artikel</h1>
+          <p class="muted">Masukkan keyword, lalu sistem menjadwalkan dan mempublish artikel secara otomatis.</p>
+        </div>
         <form id="generate-form" class="card form-grid">
           <h2>Generate & Publish Otomatis</h2>
           <label>Keyphrase (satu unik per baris)
@@ -94,6 +106,10 @@
       </section>
 
       <section id="tab-articles" class="panel hidden">
+        <div class="page-head">
+          <h1>Artikel</h1>
+          <p class="muted">Daftar artikel beserta skor SEO dan GEO. Artikel yang dihapus di WordPress otomatis hilang dari daftar.</p>
+        </div>
         <div class="card">
           <h2>Daftar Artikel</h2>
           <table>

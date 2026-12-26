@@ -23,7 +23,12 @@ body { margin: 0; font-family: var(--font-geist-sans, "Geist"), ui-sans-serif, s
 .tab:hover { color: var(--ink); }
 .tab:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .tab.active { color: var(--ink); border-bottom-color: var(--blue); font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 10px; height: 10px; border-radius: 3px; background: var(--blue); }
 main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+.page-head { margin-bottom: 20px; }
+.page-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+.page-head .muted { margin: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
 .card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
