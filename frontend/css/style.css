@@ -23,7 +23,7 @@
   --skeleton-a: #e6e8f1;
   --skeleton-b: #f3f4f8;
   --primary-btn: #003B8E;
-  --primary-btn-hover: #004EB8;
+  --primary-btn-hover: #00B8E6;
   --primary-btn-active: #00B8E6;
   --primary-btn-border: #003B8E;
   --radius-sm: 6px;
@@ -57,7 +57,7 @@
   --skeleton-a: #272a31;
   --skeleton-b: #343842;
   --primary-btn: #003B8E;
-  --primary-btn-hover: #004EB8;
+  --primary-btn-hover: #00B8E6;
   --primary-btn-active: #00B8E6;
   --primary-btn-border: #1e56a8;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
@@ -387,7 +387,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .btn:hover { background: var(--surface-hover); border-color: var(--line); }
 .btn:active:not(:disabled) { transform: scale(.98); }
 .btn.primary { border-color: var(--primary-btn-border); background: var(--primary-btn); color: #fff; }
-.btn.primary:hover { background: var(--primary-btn-hover); border-color: var(--primary-btn-border); }
+.btn.primary:hover { background: var(--primary-btn-hover); border-color: var(--primary-btn-hover); }
 .btn.primary:active:not(:disabled) { background: var(--primary-btn-active); border-color: var(--primary-btn-active); }
 .btn.ghost { border-color: var(--line); background: transparent; color: var(--ink); }
 .btn.small { min-height: 30px; padding: 4px 9px; font-size: 12px; }
