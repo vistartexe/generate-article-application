@@ -126,14 +126,18 @@ const loaders = {
     $('#stat-articles').textContent = d.articles;
     $('#stat-scheduled').textContent = d.scheduled;
     const jobs = await api('/jobs');
-    $('#job-count').textContent = `${jobs.length} item`;
     const statusLabel = {
       queued: ['neutral', 'Menunggu'],
       processing: ['warn', 'Diproses'],
       published: ['ok', 'Terpublish'],
       failed: ['bad', 'Gagal'],
     };
-    $('#job-rows').innerHTML = jobs.map(j => {
+    window.__currentJobs = jobs;
+    const activeFilter = document.querySelector('.filter-btn.active')?.dataset.jobFilter || 'all';
+    const visibleJobs = activeFilter === 'all'
+      ? jobs
+      : jobs.filter(j => (statusLabel[j.status]?.[1] || j.status) === activeFilter);
+    $('#job-rows').innerHTML = visibleJobs.map(j => {
       const [cls, label] = statusLabel[j.status] || ['neutral', j.status];
       const schedule = j.scheduled_at
         ? new Date(j.scheduled_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })
@@ -150,12 +154,20 @@ const loaders = {
         <td><span class="badge ${cls}">${label}</span></td>
         <td>${result}</td>
       </tr>`;
-    }).join('') || '<tr><td colspan="5" class="muted">Belum ada keyword terjadwal</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="empty-row">Tidak ada keyword pada filter ini</td></tr>';
   },
   websites: loadWebsites,
   generate: loadWebsiteOptions,
   articles: loadArticles,
 };
+
+document.querySelectorAll('.filter-btn').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    button.classList.add('active');
+    loaders.dashboard().catch(() => {});
+  });
+});
 
 // ---------- Websites ----------
 async function loadWebsites() {
