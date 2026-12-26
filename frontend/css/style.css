@@ -22,10 +22,10 @@
   --label-ink: #3f3f46;
   --skeleton-a: #e6e8f1;
   --skeleton-b: #f3f4f8;
-  --primary-btn: #003B8E;
-  --primary-btn-hover: #00B8E6;
-  --primary-btn-active: #00B8E6;
-  --primary-btn-border: #003B8E;
+  --primary-btn: #000E27;
+  --primary-btn-hover: #0d2248;
+  --primary-btn-active: #0d2248;
+  --primary-btn-border: #000E27;
   --radius-sm: 6px;
   --radius-md: 10px;
   --shadow: 0 8px 28px rgba(24, 24, 27, 0.06);
