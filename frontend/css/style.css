@@ -309,7 +309,7 @@ main {
 }
 .filter-btn:hover { background: var(--surface-hover); }
 .filter-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
-:root[data-theme="dark"] .filter-btn.active { color: #06305f; }
+:root[data-theme="dark"] .filter-btn.active { color: #0551a8; }
 
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
