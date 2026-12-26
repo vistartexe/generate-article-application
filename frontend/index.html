@@ -18,18 +18,19 @@
     </form>
   </section>
 
-  <section id="app-view" class="hidden">
-    <header class="topbar">
+  <section id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>SEO &amp; GEO Studio</strong></div>
-      <button id="logout-btn" class="btn ghost">Keluar</button>
-    </header>
-    <nav class="tabs">
-      <button class="tab active" data-tab="dashboard">Dashboard</button>
-      <button class="tab" data-tab="websites">Website</button>
-      <button class="tab" data-tab="generate">Generate Artikel</button>
-      <button class="tab" data-tab="articles">Artikel</button>
-    </nav>
+      <nav class="tabs">
+        <button class="tab active" data-tab="dashboard">Dashboard</button>
+        <button class="tab" data-tab="websites">Website</button>
+        <button class="tab" data-tab="generate">Generate Artikel</button>
+        <button class="tab" data-tab="articles">Artikel</button>
+      </nav>
+      <button id="logout-btn" class="btn ghost sidebar-logout">Keluar</button>
+    </aside>
 
+    <div class="app-content">
     <main>
       <section id="tab-dashboard" class="panel">
         <div class="page-head">
@@ -119,6 +120,7 @@
         </div>
       </section>
     </main>
+    </div>
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
