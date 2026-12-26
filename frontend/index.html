@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Lewati ke konten</a>
   <section id="login-view" class="login-wrap hidden">
     <form id="login-form" class="card login-card">
       <h1>SEO &amp; GEO Studio</h1>
@@ -20,36 +21,62 @@
 
   <section id="app-view" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>SEO &amp; GEO Studio</strong></div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div>
+          <strong>SEO &amp; GEO Studio</strong>
+          <small>Content operations</small>
+        </div>
+      </div>
+      <p class="nav-label">Menu</p>
       <nav class="tabs">
-        <button class="tab active" data-tab="dashboard">Dashboard</button>
-        <button class="tab" data-tab="websites">Website</button>
-        <button class="tab" data-tab="generate">Generate Artikel</button>
-        <button class="tab" data-tab="articles">Artikel</button>
+        <button class="tab active" data-tab="dashboard"><span aria-hidden="true">01</span>Dashboard</button>
+        <button class="tab" data-tab="websites"><span aria-hidden="true">02</span>Website</button>
+        <button class="tab" data-tab="generate"><span aria-hidden="true">03</span>Generate Artikel</button>
+        <button class="tab" data-tab="articles"><span aria-hidden="true">04</span>Artikel</button>
       </nav>
       <button id="logout-btn" class="btn ghost sidebar-logout">Keluar</button>
     </aside>
 
     <div class="app-content">
-    <main>
+      <header class="topbar">
+        <div class="breadcrumb"><strong>SEO Studio</strong><span>/</span><span id="topbar-section">Dashboard</span></div>
+        <div class="topbar-actions">
+          <button class="icon-button" type="button" aria-label="Memuat ulang dashboard" id="refresh-dashboard">↻</button>
+          <span class="account-avatar" aria-label="Akun aktif">A</span>
+        </div>
+      </header>
+    <main id="main-content">
       <section id="tab-dashboard" class="panel">
         <div class="page-head">
-          <h1>Dashboard</h1>
-          <p class="muted">Ringkasan website, artikel terpublish, dan antrean keyword.</p>
+          <div>
+            <p class="eyebrow">Ringkasan operasi</p>
+            <h1>Dashboard</h1>
+          </div>
+          <p class="muted">Pantau artikel, jadwal, dan status publish WordPress.</p>
         </div>
-        <div class="stats">
-          <div class="card stat"><span id="stat-websites">0</span><small>Website</small></div>
-          <div class="card stat"><span id="stat-articles">0</span><small>Terpublish</small></div>
-          <div class="card stat"><span id="stat-scheduled">0</span><small>Terjadwal</small></div>
+        <div class="kpi-strip" aria-label="Ringkasan dashboard">
+          <div class="kpi"><span id="stat-websites">0</span><small>Website</small></div>
+          <div class="kpi"><span id="stat-articles">0</span><small>Terpublish</small></div>
+          <div class="kpi"><span id="stat-scheduled">0</span><small>Terjadwal</small></div>
         </div>
-        <div class="card">
-          <h2>Keyword Terjadwal & Diproses</h2>
-          <table>
-            <thead><tr><th>Keyword</th><th>Website</th><th>Jadwal WIB</th><th>Status</th><th>Hasil</th></tr></thead>
-            <tbody id="job-rows"><tr><td colspan="5" class="muted">Memuat jadwal...</td></tr></tbody>
-          </table>
+        <div class="panel-card jobs-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Antrian konten</p>
+              <h2>Keyword Terjadwal &amp; Diproses</h2>
+            </div>
+            <span class="panel-meta" id="job-count">0 item</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Keyword</th><th>Website</th><th>Jadwal WIB</th><th>Status</th><th>Hasil</th></tr></thead>
+              <tbody id="job-rows"><tr><td colspan="5" class="empty-row">Memuat jadwal...</td></tr></tbody>
+            </table>
+          </div>
         </div>
-        <div id="dashboard-article-preview" class="card hidden"></div>
+        <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+        <aside class="article-drawer hidden" id="dashboard-article-preview" aria-label="Pratinjau artikel"></aside>
       </section>
 
       <section id="tab-websites" class="panel hidden">
