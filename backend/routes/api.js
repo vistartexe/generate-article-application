@@ -182,6 +182,16 @@ router.get('/auth/me', async (req, res) => {
   res.json(user);
 });
 
+router.get('/realtime/config', (req, res) => {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+    return res.status(503).json({ error: 'Realtime belum dikonfigurasi' });
+  }
+  res.json({
+    url: process.env.SUPABASE_URL,
+    anonKey: process.env.SUPABASE_ANON_KEY,
+  });
+});
+
 router.get('/dashboard', requireAuth, handle(async (req, res) => {
   const count = async sql => Number((await db.get(sql))?.n || 0);
   res.json({

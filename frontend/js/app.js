@@ -237,9 +237,34 @@ async function loadArticles() {
 }
 
 // ---------- Startup ----------
+let realtimeChannel = null;
+let realtimeRefreshTimer = null;
+
+async function setupRealtime() {
+  if (realtimeChannel || !window.supabase) return;
+  const config = await api('/realtime/config');
+  const client = window.supabase.createClient(config.url, config.anonKey, {
+    realtime: { params: { eventsPerSecond: 5 } },
+  });
+  const refresh = () => {
+    clearTimeout(realtimeRefreshTimer);
+    realtimeRefreshTimer = setTimeout(() => {
+      const dashboardTab = document.querySelector('.tab[data-tab="dashboard"]');
+      if (dashboardTab?.classList.contains('active')) {
+        loaders.dashboard().catch(() => {});
+      }
+    }, 250);
+  };
+  realtimeChannel = client.channel('seo-geo-jobs-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'article_jobs' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'articles' }, refresh)
+    .subscribe();
+}
+
 async function enterApp() {
   showView(true);
   document.querySelector('.tab[data-tab="dashboard"]').click();
+  setupRealtime().catch(() => {});
   if (!window.__schedulePolling) {
     window.__schedulePolling = setInterval(() => {
       if (!document.querySelector('.tab[data-tab="dashboard"]').classList.contains('active')) return;
