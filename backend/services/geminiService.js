@@ -15,7 +15,9 @@ Aturan:
 - Panjang artikel utama minimal 700 kata (di luar FAQ).
 - Keyword fokus "${keyword}" wajib ada di: title, awal meta_title (maks 60 karakter), meta_description, slug (huruf kecil, pisahkan dengan tanda hubung), kalimat pertama paragraf pertama, dan minimal satu heading <h2>.
 - Kepadatan keyword wajar (sekitar 0.5-2%). Jangan menjejalkan keyword.
-- meta_description 120-155 karakter.
+- meta_description harus mendekati 150 karakter dan selalu berupa kalimat lengkap; target ideal tepat 150 karakter, maksimum 155 karakter, tanpa titik tiga, ellipsis, atau kalimat yang dipotong.
+- Sebelum mengembalikan meta_description, hitung jumlah karakter dan pastikan teks berakhir pada akhir kata atau tanda baca, bukan di tengah kata.
+- Gunakan gaya stop-slop: langsung ke inti, aktif, spesifik, bervariasi, dan tidak memakai klise AI.
 - Jawaban langsung (answer-first) di paragraf pembuka.
 - Minimal 2 link internal ke domain website ${siteUrl || '(domain website)'} (beranda atau halaman umum di domain yang sama). Jangan membuat URL artikel yang spesifik jika tidak yakin.
 - Minimal 2 link keluar ke sumber resmi atau terpercaya (misalnya beranda lembaga pemerintah atau organisasi terkait). Hanya tulis domain beranda, jangan mengarang URL halaman dalam.

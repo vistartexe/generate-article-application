@@ -21,6 +21,7 @@ function checkArticle(article, keyword) {
 
   add('Meta title ≤ 60 karakter', mtitle.length > 0 && mtitle.length <= 60, 10, 'Meta title');
   add('Meta description 50–155 karakter', mdesc.length >= 50 && mdesc.length <= 155, 10, 'Meta description');
+  add('Meta description lengkap tanpa ellipsis', mdesc.length > 0 && !/(\.{3,}|…)/.test(mdesc), 5, 'Meta description');
   add('Keyword ada di judul', (article.title || '').toLowerCase().includes(kw), 10, 'Judul');
   add('Keyword ada di paragraf pembuka', first100.includes(kw), 10, 'Answer-first');
   add('Ada heading H2', /<h2[\s>]/i.test(html), 10, 'Struktur');

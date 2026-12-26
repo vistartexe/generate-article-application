@@ -41,18 +41,13 @@ function buildMetaDescription({ keyword, contactName, contactPhone }, target = 1
   const kw = String(keyword || '').trim();
   const contact = [String(contactName || '').trim(), String(contactPhone || '').trim()].filter(Boolean).join(' ').trim();
   if (!contact) return '';
-  const leftTpl = `Cari ${kw}? Solusi tepat dan terpercaya. Hubungi `;
-  const rightTpl = ` untuk info harga, promo, dan konsultasi gratis. Respon cepat hari ini.`;
-  const room = target - contact.length;
-  const leftLen = Math.floor(room / 2);
-  let left = leftTpl;
-  if (left.length > leftLen) left = left.slice(0, leftLen - 1).trimEnd() + ' ';
-  if (left.length < leftLen) left = left.padEnd(leftLen, ' ');
-  const rightLen = target - left.length - contact.length;
-  let right = rightTpl;
-  if (right.length > rightLen) right = right.slice(0, rightLen).trimEnd();
-  if (right.length < rightLen) right = right.padEnd(rightLen, ' ');
-  return (left + contact + right).slice(0, target).trim();
+  const candidates = [
+    `Cari ${kw}? Hubungi ${contact} untuk konsultasi, informasi harga, dan layanan yang tepat. Tim kami siap membantu kebutuhan Anda dengan respon cepat.`,
+    `Butuh ${kw}? Hubungi ${contact} untuk mendapatkan informasi lengkap, konsultasi langsung, dan penawaran sesuai kebutuhan Anda hari ini.`,
+  ];
+  const complete = candidates.find(text => text.length <= target);
+  if (complete) return complete;
+  return `Cari ${kw}? Hubungi ${contact} untuk konsultasi dan informasi lengkap.`;
 }
 
 async function generateAndSave({ keyword, audience, location, websiteId, contactName, contactPhone }) {
@@ -78,7 +73,10 @@ async function generateAndSave({ keyword, audience, location, websiteId, contact
   };
   const customMeta = buildMetaDescription({ keyword: kw, contactName, contactPhone }, 150);
   if (customMeta) article.meta_description = customMeta;
-  article.meta_description = String(article.meta_description || '').slice(0, 150).trim();
+  article.meta_description = String(article.meta_description || '')
+    .replace(/\s+/g, ' ')
+    .replace(/\.{3,}|…/g, '')
+    .trim();
   if (!article.content_html) {
     const err = new Error('Gemini tidak mengembalikan content_html');
     err.status = 502;
@@ -389,7 +387,7 @@ router.put('/articles/:id', requireAuth, handle(async (req, res) => {
   const next = {
     title: b.title ?? row.title,
     meta_title: b.meta_title ?? row.meta_title,
-    meta_description: (b.meta_description ?? row.meta_description ?? '').toString().slice(0, 150).trim(),
+    meta_description: (b.meta_description ?? row.meta_description ?? '').toString().replace(/\s+/g, ' ').replace(/\.{3,}|…/g, '').trim(),
     slug: b.slug ?? row.slug,
     content_html: b.content_html ?? row.content_html,
     faq: [],
