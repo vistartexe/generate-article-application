@@ -122,14 +122,23 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
   loaders[tab]?.();
 }));
 
-$('#refresh-dashboard').addEventListener('click', async () => {
-  const button = $('#refresh-dashboard');
-  button.disabled = true;
-  button.classList.add('is-loading');
-  try { await loaders.dashboard(); } finally {
-    button.disabled = false;
-    button.classList.remove('is-loading');
+// ---------- Theme ----------
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  const toggleBtn = $('#theme-toggle');
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+    toggleBtn.setAttribute('aria-pressed', String(isDark));
   }
+}
+
+applyTheme(localStorage.getItem('theme') || 'light');
+
+$('#theme-toggle')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', next);
+  applyTheme(next);
 });
 
 const loaders = {
