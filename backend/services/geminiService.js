@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 // Mengembalikan teks JSON hasil Gemini. API key hanya dibaca di backend.
 async function generateArticle({ keyword, audience, location, siteUrl }) {
@@ -17,7 +17,14 @@ Aturan:
 - Kepadatan keyword wajar (sekitar 0.5-2%). Jangan menjejalkan keyword.
 - meta_description harus mendekati 150 karakter dan selalu berupa kalimat lengkap; target ideal tepat 150 karakter, maksimum 155 karakter, tanpa titik tiga, ellipsis, atau kalimat yang dipotong.
 - Sebelum mengembalikan meta_description, hitung jumlah karakter dan pastikan teks berakhir pada akhir kata atau tanda baca, bukan di tengah kata.
-- Gunakan gaya stop-slop: langsung ke inti, aktif, spesifik, bervariasi, dan tidak memakai klise AI.
+- Tulis seperti manusia: langsung ke inti, kalimat aktif dengan pelaku yang jelas, spesifik, dan panjang kalimat bervariasi.
+- Jangan memakai tanda hubung panjang (—) sama sekali. Gunakan titik, koma, atau tanda kurung.
+- Dilarang memakai kata klise: "di era digital", "tidak dapat dipungkiri", "penting untuk dicatat", "dalam dunia yang terus berkembang", "berperan krusial", "memainkan peran penting", delve, tapestry, pivotal, crucial, landscape, foster, testament, enhance, showcase.
+- Dilarang memakai pola "bukan X, melainkan Y" kecuali kontras itu memang inti argumen. Dilarang "tidak hanya X, tetapi juga Y" sebagai hiasan.
+- Dilarang kata sambung berantai seperti "selain itu", "oleh karena itu", "namun demikian", "pada dasarnya", "dengan demikian".
+- Jangan memakai daftar tiga secara refleks. Gunakan jumlah item yang memang ada.
+- Jangan menutup dengan paragraf ringkasan ("Kesimpulannya", "Secara keseluruhan"). Berhenti pada poin terakhir yang nyata.
+- Jangan menambahkan fakta, contoh, atau pengalaman yang tidak diberikan. Jangan memakai frasa samar seperti "studi menunjukkan" atau "para ahli berpendapat".
 - Jawaban langsung (answer-first) di paragraf pembuka.
 - Minimal 2 link internal ke domain website ${siteUrl || '(domain website)'} (beranda atau halaman umum di domain yang sama). Jangan membuat URL artikel yang spesifik jika tidak yakin.
 - Minimal 2 link keluar ke sumber resmi atau terpercaya (misalnya beranda lembaga pemerintah atau organisasi terkait). Hanya tulis domain beranda, jangan mengarang URL halaman dalam.
