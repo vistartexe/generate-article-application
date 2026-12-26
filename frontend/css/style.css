@@ -341,6 +341,7 @@ label small, .muted { color: var(--muted); }
 .drawer-head h2 { margin: 0; }
 .drawer-close { min-width: 36px; padding: 6px 10px; }
 .preview-body { max-height: none; padding: 18px 0; border: 0; line-height: 1.75; }
+.drawer-wordpress-link { margin: 16px 0 0; }
 
 .login-wrap { min-height: 100dvh; display: grid; place-items: center; }
 .login-card { width: min(380px, calc(100vw - 32px)); display: grid; gap: 12px; }

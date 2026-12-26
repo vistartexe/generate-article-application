@@ -82,7 +82,8 @@ document.addEventListener('click', async (e) => {
       <p><strong>Meta title:</strong> ${esc(article.meta_title)} (${(article.meta_title || '').length}/60)<br>
       <strong>Meta description:</strong> ${esc(article.meta_description)} (${(article.meta_description || '').length}/155)<br>
       <strong>Slug:</strong> ${esc(article.slug)}</p>
-      <div class="preview-body">${article.content_html}</div>`;
+      <div class="preview-body">${article.content_html}</div>
+      ${article.wp_link ? `<p class="drawer-wordpress-link"><a class="btn primary" href="${esc(article.wp_link)}" target="_blank" rel="noopener">Buka artikel di WordPress</a></p>` : ''}`;
     box.querySelector('[data-close-drawer]').addEventListener('click', closeArticleDrawer);
     document.body.style.overflow = 'hidden';
   } catch (err) {
@@ -139,7 +140,8 @@ const loaders = {
         : '-';
       const previewId = j.generated_article_id || j.published_article_id;
       const result = previewId
-        ? `<button class="btn small" data-view-article="${previewId}">Lihat artikel</button>`
+        ? `<button class="btn small" data-view-article="${previewId}">Lihat artikel</button>
+           ${j.article_wp_link ? `<a class="btn small" href="${esc(j.article_wp_link)}" target="_blank" rel="noopener">Buka WordPress</a>` : ''}`
         : esc(j.error || '-');
       return `<tr>
         <td>${esc(j.keyword)}</td>
