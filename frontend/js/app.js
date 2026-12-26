@@ -152,7 +152,7 @@ const loaders = {
     }
     const d = await api('/dashboard');
     $('#stat-websites').textContent = d.websites;
-    $('#stat-articles').textContent = d.articles;
+    $('#stat-articles').textContent = d.published;
     $('#stat-scheduled').textContent = d.scheduled;
     const jobs = await api('/jobs');
     const statusLabel = {
